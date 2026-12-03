@@ -3,6 +3,7 @@
 | Yol | Kaynak | Lisans / kullanım |
 |---|---|---|
 | `klip/*.mp4` | Proje için üretilmiş kısa sahne klipleri (yapay zekâ destekli üretim) | © falfate. Tüm hakları saklıdır. Bu depoyla video üretimi dışında yeniden kullanım için izin verilmez. |
+| `klipler/uzun_bg/*` | İsteğe bağlı 16:9 zemin klipleri (ör. Google Flow) | © falfate. Tüm hakları saklıdır. Bu depoyla video üretimi dışında yeniden kullanım için izin verilmez. |
 | `assets/wordmark/muhur_lockup.png` | Proje logosu | © falfate. Marka; MIT kapsamında değildir. |
 | `assets/music/ambient_drone.mp3` | Proje için üretilmiş ritimsiz ambient parça | © falfate. Tüm hakları saklıdır. |
 | `assets/fonts/NotoSans-Bold.ttf` | Noto Sans (Google) | SIL Open Font License 1.1 |

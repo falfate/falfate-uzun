@@ -1,0 +1,128 @@
+"""Yatay zemin havuzu: önek, dönüş, peş peşe tekrar yok, döngü, çapraz, yedek (boş havuz)."""
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from uzun import zemin
+
+
+def _k(ad, sure, on_ek=None):
+    return {"id": Path(ad).stem, "yol": Path(ad), "on_ek": on_ek or zemin.on_ek(ad), "sure": sure}
+
+
+def _parca(havuz, hedef, bolumler=None, capraz=0.6):
+    bolumler = bolumler or [{"grup": "saat"}]
+    araliklar = [(0.0, hedef)] if len(bolumler) == 1 else None
+    if araliklar is None:
+        raise ValueError("çok bölüm için aralık verin")
+    return zemin.zemin_parcalari(bolumler, araliklar, havuz, capraz)
+
+
+class ZeminTest(unittest.TestCase):
+    def test_on_ek_ve_bolum_etiket(self):
+        self.assertEqual(zemin.on_ek("saju_01.mp4"), "saju")
+        self.assertEqual(zemin.on_ek("saman-2.MOV"), "saman")
+        self.assertEqual(zemin.on_ek("ortak.mp4"), "ortak")
+        self.assertEqual(zemin.on_ek("ortak_03.mp4"), "ortak")
+        self.assertEqual(zemin.on_ek("yagmur_1.mp4"), "ortak")
+        self.assertEqual(zemin.bolum_etiket({"grup": "saju"}), "saju")
+        self.assertEqual(zemin.bolum_etiket({"grup": "saman"}), "saman")
+        self.assertEqual(zemin.bolum_etiket({"grup": "saat"}), "ortak")
+        self.assertEqual(zemin.bolum_etiket({"grup": "saju", "zemin": "ortak"}), "ortak")
+        self.assertEqual(zemin.bolum_etiket({"zemin": "saman", "grup": "saat"}), "saman")
+
+    def test_bos_havuz(self):
+        self.assertEqual(zemin.zemin_parcalari([{"grup": "saju"}], [(0, 20)], [], 0.6), [])
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(zemin.havuz_tara(Path(d)), [])
+            (Path(d) / "not_video.txt").write_text("x")
+            self.assertEqual(zemin.havuz_tara(Path(d), sure_al=lambda p: 8.0), [])
+
+    def test_havuz_tara_sirali_ve_sure(self):
+        with tempfile.TemporaryDirectory() as d:
+            k = Path(d)
+            for ad in ("saman_02.mp4", "saju_01.mp4", "ortak_01.mp4", ".gizli.mp4"):
+                (k / ad).write_bytes(b"x")
+            sureler = {"saju_01.mp4": 8.0, "saman_02.mp4": 7.5, "ortak_01.mp4": 8.2}
+            h = zemin.havuz_tara(k, sure_al=lambda p: sureler[p.name])
+            self.assertEqual([x["id"] for x in h], ["ortak_01", "saju_01", "saman_02"])
+            self.assertEqual(h[1]["on_ek"], "saju")
+            self.assertEqual(h[2]["sure"], 7.5)
+
+    def test_donus_peş_pese_yok_ve_sure_esit(self):
+        havuz = [_k("ortak_1.mp4", 8), _k("ortak_2.mp4", 8), _k("ortak_3.mp4", 8)]
+        p = _parca(havuz, 24.0, capraz=0.6)
+        self.assertAlmostEqual(zemin.benzersiz_sure(p), 24.0, places=2)
+        ids = [x["id"] for x in p]
+        self.assertGreaterEqual(len(ids), 3)
+        self.assertTrue(all(a != b for a, b in zip(ids, ids[1:])))
+        self.assertTrue(all(x["capraz"] == 0.6 or i == len(p) - 1 for i, x in enumerate(p) if x["capraz"]))
+        self.assertEqual(p[-1]["capraz"], 0.0)
+        # 3×8 sn, üç klip birer kez
+        self.assertEqual(ids, ["ortak_1", "ortak_2", "ortak_3"])
+
+    def test_bolum_onek_secimi(self):
+        havuz = [_k("saju_1.mp4", 8), _k("saju_2.mp4", 8),
+                 _k("saman_1.mp4", 8), _k("ortak_1.mp4", 8)]
+        bolumler = [{"grup": "saju"}, {"grup": "saman"}, {"grup": "saat"}]
+        araliklar = [(0, 16), (16, 24), (24, 32)]
+        p = zemin.zemin_parcalari(bolumler, araliklar, havuz, 0.6)
+        self.assertAlmostEqual(zemin.benzersiz_sure(p), 32.0, places=2)
+        # ilk 16 sn saju, sonra saman, sonra ortak
+        def etiket_t(t):
+            for x in p:
+                bit = x["bas"] + x["sure"] - x["capraz"]
+                if t < bit - 1e-6:
+                    return x["on_ek"]
+            return p[-1]["on_ek"]
+        self.assertEqual(etiket_t(1), "saju")
+        self.assertEqual(etiket_t(10), "saju")
+        self.assertEqual(etiket_t(17), "saman")
+        self.assertEqual(etiket_t(25), "ortak")
+        ids = [x["id"] for x in p]
+        self.assertTrue(all(a != b for a, b in zip(ids, ids[1:])))
+
+    def test_tek_onek_yedekle_karisir(self):
+        # Tek saju klibi uzun bölümde ortak ile nöbetleşir (aynı klip peş peşe gelmez)
+        havuz = [_k("saju_1.mp4", 8), _k("ortak_1.mp4", 8), _k("ortak_2.mp4", 8)]
+        p = zemin.zemin_parcalari([{"grup": "saju"}], [(0, 32)], havuz, 0.6)
+        ids = [x["id"] for x in p]
+        self.assertEqual(ids[0], "saju_1")
+        self.assertNotEqual(ids[1], "saju_1")
+        self.assertTrue(all(a != b for a, b in zip(ids, ids[1:])))
+        self.assertIn("saju_1", ids[2:])  # sonra tekrar saju'ya döner
+        self.assertAlmostEqual(zemin.benzersiz_sure(p), 32.0, places=2)
+
+    def test_tek_klip_dongu_yeni_parca_acmaz(self):
+        havuz = [_k("ortak_1.mp4", 8)]
+        p = _parca(havuz, 20.0, capraz=0.6)
+        self.assertEqual(len(p), 1)
+        self.assertEqual(p[0]["id"], "ortak_1")
+        self.assertEqual(p[0]["capraz"], 0.0)
+        self.assertAlmostEqual(p[0]["sure"], 20.0, places=2)
+
+    def test_kisa_kuyruk_birlesir(self):
+        havuz = [_k("ortak_1.mp4", 8), _k("ortak_2.mp4", 8)]
+        p = _parca(havuz, 16.4, capraz=0.6)  # 0.4 sn kuyruk yeni parça olmamalı
+        self.assertAlmostEqual(zemin.benzersiz_sure(p), 16.4, places=2)
+        self.assertTrue(all(a != b for a, b in zip([x["id"] for x in p], [x["id"] for x in p][1:])))
+        self.assertTrue(all(x["sure"] - x["capraz"] >= 0.5 for x in p))
+
+    def test_klasor_env_ve_ayar(self):
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.dict(os.environ, {"UZUN_BG_DIR": d}):
+                self.assertEqual(zemin.zemin_klasor({}), Path(d))
+            with mock.patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("UZUN_BG_DIR", None)
+                os.environ.pop("UZUN_ZEMIN", None)
+                p = zemin.zemin_klasor({"uzun_bg": {"klasor": d}})
+                self.assertEqual(p, Path(d))
+                rel = zemin.zemin_klasor({"uzun_bg": {"klasor": "klipler/uzun_bg"}})
+                self.assertTrue(str(rel).endswith("klipler/uzun_bg"))
+            self.assertEqual(zemin.capraz_sn({"uzun_bg": {"capraz_sn": 0.8}}), 0.8)
+
+
+if __name__ == "__main__":
+    unittest.main()

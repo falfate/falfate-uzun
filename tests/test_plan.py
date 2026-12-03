@@ -37,13 +37,15 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(plan.bolum_listesi(b[:2], [(0, 20), (20, 40)]), [])
 
     def test_aciklama_bolum_ve_kaynak(self):
-        s = {"aciklama": "Giriş", "kaynaklar": [{"ad": "K", "url": "https://ornek.org/x"}]}
+        s = {"aciklama": "Giriş", "kaynak_notu": "Kaynak: Falfate kaynak kütüphanesi (kaynakçalı)"}
         a = plan.aciklama_metni(s, [{"ad": "A", "bas": 0}, {"ad": "B", "bas": 65}, {"ad": "C", "bas": 125}])
         self.assertIn("0:00 A", a)
         self.assertIn("1:05 B", a)
-        self.assertIn("https://ornek.org/x", a)
-        b = plan.aciklama_metni({**s, "kaynak_notu": "Kaynak: Falfate kaynak kütüphanesi (kaynakçalı)"}, [])
-        self.assertIn("Kaynaklar\nKaynak: Falfate kaynak kütüphanesi (kaynakçalı)\nEk okuma:", b)
+        self.assertIn("Kaynaklar\nKaynak: Falfate kaynak kütüphanesi (kaynakçalı)", a)
+        self.assertNotIn("Ek okuma", a)
+        b = plan.aciklama_metni({**s, "kaynaklar": [{"ad": "K", "url": "https://ornek.org/x"}]}, [])
+        self.assertIn("Ek okuma:", b)
+        self.assertIn("https://ornek.org/x", b)
 
 
 if __name__ == "__main__":

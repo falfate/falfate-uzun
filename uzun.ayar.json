@@ -9,5 +9,6 @@
   "klip_en_fazla_yavas": 1.5,
   "bosluk": {"basla": 0.35, "cumle": 0.45, "bolum": 0.9, "son": 2.2},
   "ses": {"motor": "yazgi", "anlatici": "male-01", "kanca_ses": "female-03", "kanca_hiz": 0.88, "yavas": 0.90,
-           "edge_anlatici": "tr-TR-AhmetNeural", "edge_kanca": "tr-TR-EmelNeural", "edge_hiz": "-12%"}
+           "edge_anlatici": "tr-TR-AhmetNeural", "edge_kanca": "tr-TR-EmelNeural", "edge_hiz": "-12%"},
+  "uzun_bg": {"klasor": "klipler/uzun_bg", "capraz_sn": 0.6}
 }

@@ -1,4 +1,4 @@
-"""Render hattı: TTS → zaman çizelgesi → klip parçaları (16:9 panel + bulanık zemin) → birleştirme →
+"""Render hattı: TTS → zaman çizelgesi → görüntü (yatay zemin havuzu veya 16:9 panel + bulanık zemin yedeği) → birleştirme →
 altyazı + logo + müzik (ducking) + loudnorm → MP4 (+ Telegram önizlemesi).
 
 Çıktı klasörü: video.mp4, onizleme.mp4 (tam kipte), meta.json (bölümler, süre, açıklama — günlüğe YAZILMAZ).
@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import plan
+from . import zemin as zemin_mod
 from .altyazi import ass_yaz
 from .ortak import KLIP, VARLIK, ayar, calistir, log, sure, yaz_json
 from .spec import bolum_klipleri, dogrula, klipler
@@ -33,6 +34,62 @@ def _parca_video(klip: Path, p: dict, w: int, h: int, fps: int, preset: str, crf
     calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", str(klip), "-filter_complex", f, "-map", "[v]", "-an",
               "-t", f"{p['sure']:.3f}", "-r", str(fps), "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
               "-g", str(fps * 2), str(yol)], timeout=600)
+
+
+
+def _parca_zemin(klip: Path, sure_sn: float, w: int, h: int, fps: int, preset: str, crf: int, yol: Path) -> None:
+    """Yatay klip → 16:9 cover-crop; anlatı daha uzunsa döngü."""
+    f = (f"[0:v]scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,"
+         f"crop={w}:{h},fps={fps},format=yuv420p,setsar=1,setpts=PTS-STARTPTS[v]")
+    calistir(["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", str(klip),
+              "-filter_complex", f, "-map", "[v]", "-an", "-t", f"{sure_sn:.3f}",
+              "-r", str(fps), "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
+              "-g", str(fps * 2), str(yol)], timeout=600)
+
+
+def _zemin_xfade(parcalar: list[Path], plan_z: list[dict], yol: Path, fps: int, preset: str, crf: int) -> None:
+    """Parçaları çapraz geçişle birleştirir. capraz=0 olan sınırlarda kesme (concat) kullanılır."""
+    if len(parcalar) == 1:
+        calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", str(parcalar[0]), "-c", "copy", str(yol)], timeout=300)
+        return
+    # Çapraz yoksa hızlı concat
+    if all(p["capraz"] <= 0 for p in plan_z[:-1]):
+        liste = yol.parent / "zemin_liste.txt"
+        liste.write_text("".join(f"file '{x.resolve()}'\n" for x in parcalar), encoding="utf-8")
+        calistir(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(liste),
+                  "-c", "copy", str(yol)], timeout=600)
+        return
+    cmd = ["ffmpeg", "-y", "-loglevel", "error"]
+    for x in parcalar:
+        cmd += ["-i", str(x)]
+    f, acc, son = [], 0.0, "[0:v]"
+    for i in range(1, len(parcalar)):
+        c = float(plan_z[i - 1]["capraz"])
+        acc += plan_z[i - 1]["sure"] - c
+        etiket = f"[x{i}]" if i < len(parcalar) - 1 else "[v]"
+        if c > 0:
+            f.append(f"{son}[{i}:v]xfade=transition=fade:duration={c:.3f}:offset={acc:.3f}{etiket}")
+        else:
+            f.append(f"{son}[{i}:v]concat=n=2:v=1:a=0{etiket}")
+        son = etiket
+    calistir(cmd + ["-filter_complex", ";".join(f), "-map", "[v]", "-an",
+                     "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
+                     "-r", str(fps), str(yol)], timeout=1800)
+
+
+def _taban_zemin(plan_z: list[dict], is_k: Path, w: int, h: int, fps: int, preset: str, crf: int,
+                 paralel: int) -> Path:
+    z_dir = is_k / "zemin"
+    z_dir.mkdir(parents=True, exist_ok=True)
+    isler = []
+    for i, p in enumerate(plan_z):
+        yol = z_dir / f"z{i:03d}.mp4"
+        isler.append((Path(p["yol"]), p["sure"], yol))
+    with ThreadPoolExecutor(max_workers=paralel) as ex:
+        list(ex.map(lambda x: _parca_zemin(x[0], x[1], w, h, fps, preset, crf, x[2]), isler))
+    son = is_k / "taban.mp4"
+    _zemin_xfade([x[2] for x in isler], plan_z, son, fps, preset, crf)
+    return son
 
 
 def _ses_izi(wavlar: list[Path], zam: list[dict], toplam: float, yol: Path) -> None:
@@ -94,25 +151,36 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
     araliklar = plan.bolum_araliklari(zam, len(bolumler), toplam)
     _ses_izi(wavlar, zam, toplam, is_k / "anlatim.wav")
 
-    # 2) Görüntü parçaları
+    # 2) Görüntü: yatay zemin havuzu varsa o; yoksa dikey panel + bulanık zemin yedeği
     t = time.time()
-    m = klipler()
-    ks = {k: float(v["sure"]) for k, v in m.items()}
-    isler = []
-    for i, b in enumerate(bolumler):
-        for p in plan.klip_parcalari(bolum_klipleri(b, m), ks, araliklar[i][1] - araliklar[i][0],
-                                     float(a.get("klip_en_fazla_yavas", 1.5))):
-            isler.append((KLIP / m[p["klip"]]["dosya"], p, is_k / "parca" / f"p{len(isler):03d}.mp4"))
     paralel = is_parcacigi or max(1, min(4, (os.cpu_count() or 2)))
-    with ThreadPoolExecutor(max_workers=paralel) as ex:
-        list(ex.map(lambda x: _parca_video(x[0], x[1], w, h, fps, prof["ara_preset"], 18 if not kuru else 26, x[2]), isler))
-    liste = is_k / "parca" / "liste.txt"
-    liste.write_text("".join(f"file '{x[2].name}'\n" for x in isler), encoding="utf-8")
-    calistir(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", liste.name, "-c", "copy",
-              "taban.mp4"], cwd=is_k / "parca")
-    shutil.move(str(is_k / "parca" / "taban.mp4"), is_k / "taban.mp4")
+    ara_crf = 18 if not kuru else 26
+    havuz = zemin_mod.havuz_tara(zemin_mod.zemin_klasor(a))
+    plan_z = zemin_mod.zemin_parcalari(bolumler, araliklar, havuz, zemin_mod.capraz_sn(a)) if havuz else []
+    zemin_kip = "yatay" if plan_z else "yedek"
+    if plan_z:
+        _taban_zemin(plan_z, is_k, w, h, fps, prof["ara_preset"], ara_crf, paralel)
+        parca_sayisi = len(plan_z)
+        log(f"Görüntü: yatay zemin, {parca_sayisi} parça")
+    else:
+        m = klipler()
+        ks = {k: float(v["sure"]) for k, v in m.items()}
+        isler = []
+        for i, b in enumerate(bolumler):
+            for p in plan.klip_parcalari(bolum_klipleri(b, m), ks, araliklar[i][1] - araliklar[i][0],
+                                         float(a.get("klip_en_fazla_yavas", 1.5))):
+                isler.append((KLIP / m[p["klip"]]["dosya"], p, is_k / "parca" / f"p{len(isler):03d}.mp4"))
+        with ThreadPoolExecutor(max_workers=paralel) as ex:
+            list(ex.map(lambda x: _parca_video(x[0], x[1], w, h, fps, prof["ara_preset"], ara_crf, x[2]), isler))
+        liste = is_k / "parca" / "liste.txt"
+        liste.write_text("".join(f"file '{x[2].name}'\n" for x in isler), encoding="utf-8")
+        calistir(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", liste.name, "-c", "copy",
+                  "taban.mp4"], cwd=is_k / "parca")
+        shutil.move(str(is_k / "parca" / "taban.mp4"), is_k / "taban.mp4")
+        parca_sayisi = len(isler)
+        log(f"Görüntü: yedek (dikey panel), {parca_sayisi} parça")
     sn_parca = time.time() - t
-    log(f"Görüntü: {len(isler)} parça, {sn_parca:.1f} sn")
+    log(f"Görüntü süre: {sn_parca:.1f} sn")
 
     # 3) Altyazı + logo + müzik + loudnorm → son video
     t = time.time()
@@ -157,7 +225,7 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
         "bolumler": yt_bolum, "aciklama": plan.aciklama_metni(spec, yt_bolum),
         "zaman": {"ses": round(sn_ses, 1), "parca": round(sn_parca, 1), "son": round(sn_son, 1),
                   "toplam": round(time.time() - t0, 1)},
-        "parca_sayisi": len(isler),
+        "parca_sayisi": parca_sayisi, "zemin": zemin_kip,
     }
     yaz_json(cikti / "meta.json", meta)
     if os.environ.get("UZUN_ARA_SIL", "1") == "1":

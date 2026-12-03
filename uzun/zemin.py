@@ -1,0 +1,171 @@
+"""16:9 yatay zemin klipleri: havuz tarama, bölüm etiketine göre sırayla dönüş, çapraz geçiş planı.
+
+Klasör boşsa çağıran yedek yola (dikey panel + bulanık zemin) düşer. Bu modül yan etkisiz planlar;
+dosya süresi `sure_al` ile enjekte edilebilir (test).
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from .ortak import KOK, ayar, sure
+
+ON_EKLER = ("saju", "saman", "ortak")
+UZANTILAR = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
+VARSAYILAN_KLASOR = "klipler/uzun_bg"
+VARSAYILAN_CAPRAZ = 0.6
+
+
+def zemin_klasor(a: dict | None = None) -> Path:
+    """Önce UZUN_BG_DIR, sonra ayar `uzun_bg.klasor`, yoksa `klipler/uzun_bg` (repo köküne göreli)."""
+    env = (os.environ.get("UZUN_BG_DIR") or os.environ.get("UZUN_ZEMIN") or "").strip()
+    if env:
+        return Path(env)
+    cfg = (a if a is not None else ayar()).get("uzun_bg") or {}
+    k = str(cfg.get("klasor") or VARSAYILAN_KLASOR)
+    p = Path(k)
+    return p if p.is_absolute() else KOK / p
+
+
+def capraz_sn(a: dict | None = None) -> float:
+    cfg = (a if a is not None else ayar()).get("uzun_bg") or {}
+    try:
+        v = float(cfg.get("capraz_sn", VARSAYILAN_CAPRAZ))
+    except (TypeError, ValueError):
+        v = VARSAYILAN_CAPRAZ
+    return max(0.0, min(v, 2.5))
+
+
+def on_ek(ad: str) -> str:
+    """Dosya adı öneki: saju_01 / saman-2 / ortak.mp4 → ilgili etiket; tanımsız adlar ortak sayılır."""
+    stem = Path(ad).stem.lower()
+    for p in ON_EKLER:
+        if stem == p or stem.startswith(p + "_") or stem.startswith(p + "-"):
+            return p
+    return "ortak"
+
+
+def bolum_etiket(bolum: dict) -> str:
+    """Açık `zemin` alanı, yoksa grup (saju/saman), yoksa ortak."""
+    z = str(bolum.get("zemin") or "").strip().lower()
+    if z in ON_EKLER:
+        return z
+    g = str(bolum.get("grup") or "").strip().lower()
+    if g in ("saju", "saman"):
+        return g
+    return "ortak"
+
+
+def havuz_tara(klasor: Path, sure_al=None) -> list[dict]:
+    """[{id, yol, on_ek, sure}] — ada göre sıralı. Okunamayan veya < 0,5 sn klipler atlanır."""
+    k = Path(klasor) if klasor else Path()
+    if not k.is_dir():
+        return []
+    olc = sure_al or sure
+    out: list[dict] = []
+    for p in sorted(k.iterdir(), key=lambda x: x.name.lower()):
+        if p.suffix.lower() not in UZANTILAR or p.name.startswith("."):
+            continue
+        try:
+            d = float(olc(p))
+        except Exception:  # noqa: BLE001
+            continue
+        if d < 0.5:
+            continue
+        out.append({"id": p.stem, "yol": p, "on_ek": on_ek(p.name), "sure": d})
+    return out
+
+
+def _adaylar(havuz: list[dict], etiket: str, son_id: str | None, isaret: dict[str, int]) -> dict:
+    """Tercih önekli klipler; tek klibe düşünce (veya önek boşsa) ortak / diğerlerine düşer. Aynı id peş peşe gelmez."""
+    tercih = [k for k in havuz if k["on_ek"] == etiket]
+    yedek = [k for k in havuz if k["on_ek"] == "ortak"]
+    if etiket == "ortak":
+        birincil = tercih or list(havuz)
+        ikincil: list[dict] = [k for k in havuz if k not in birincil]
+    else:
+        birincil = tercih
+        ikincil = yedek or [k for k in havuz if k["on_ek"] != etiket]
+
+    def sec(hav: list[dict], anahtar: str) -> dict | None:
+        if not hav:
+            return None
+        i = isaret.get(anahtar, 0) % len(hav)
+        for j in range(len(hav)):
+            k = hav[(i + j) % len(hav)]
+            if k["id"] != son_id:
+                isaret[anahtar] = (i + j + 1) % len(hav)
+                return k
+        return None
+
+    return (sec(birincil, f"p:{etiket}")
+            or sec(ikincil, f"y:{etiket}")
+            or sec([k for k in havuz if k["id"] != son_id], "diger")
+            or havuz[0])
+
+
+def zemin_parcalari(bolumler: list[dict], araliklar: list[tuple[float, float]],
+                    havuz: list[dict], capraz: float = VARSAYILAN_CAPRAZ) -> list[dict]:
+    """Tüm videoyu zemin klipleriyle doldurur.
+
+    Dönüş: [{id, yol, on_ek, bas, sure, capraz}] — `sure` klibin oynatma süresi (kaynak, döngü dahil);
+    `capraz` bir sonraki klibe geçiş (son parçada 0). Benzersiz süre: sum(sure) - sum(capraz) = toplam.
+    Aynı klip peş peşe gelmez (havuzda başka klip varken); tek klipte süre uzatılır (döngü), yeni parça açılmaz.
+    """
+    if not havuz or not araliklar:
+        return []
+    hedef = float(araliklar[-1][1])
+    if hedef <= 0:
+        return []
+    capraz = max(0.0, float(capraz))
+    out: list[dict] = []
+    t = 0.0
+    son_id: str | None = None
+    isaret: dict[str, int] = {}
+
+    def bolum_i(an: float) -> int:
+        for i, (b, e) in enumerate(araliklar):
+            if an < e - 1e-9:
+                return i
+        return len(araliklar) - 1
+
+    while t < hedef - 1e-6:
+        i = bolum_i(t)
+        etiket = bolum_etiket(bolumler[i] if i < len(bolumler) else {})
+        k = _adaylar(havuz, etiket, son_id, isaret)
+        kalan = hedef - t
+        kullan = min(float(k["sure"]), kalan)
+        # Çok kısa kuyruk: yeni parça açma, önceki (veya bu) klibi uzat
+        if 0 < kalan - kullan < max(0.5, capraz + 0.3):
+            kullan = kalan
+        if out and out[-1]["id"] == k["id"]:
+            out[-1]["sure"] = round(out[-1]["sure"] + kullan, 3)
+            t += kullan
+            continue
+        out.append({"id": k["id"], "yol": k["yol"], "on_ek": k["on_ek"],
+                    "bas": round(t, 3), "sure": round(kullan, 3), "capraz": 0.0})
+        son_id = k["id"]
+        t += kullan
+
+    # Çapraz geçiş: her iç sınırda, her iki parçanın ~1/3'ünü aşmayacak şekilde
+    for i in range(len(out) - 1):
+        c = min(capraz, out[i]["sure"] * 0.35, out[i + 1]["sure"] * 0.35)
+        if c < 0.15:
+            c = 0.0
+        out[i]["capraz"] = round(c, 3)
+        # Kaynakta geçiş karesi için önceki klibin oynatmasını uzat (benzersiz süre aynı kalsın)
+        if c > 0:
+            out[i]["sure"] = round(out[i]["sure"] + c, 3)
+
+    # bas: bir sonraki, önceki bas + sure - capraz
+    bas = 0.0
+    for p in out:
+        p["bas"] = round(bas, 3)
+        bas = p["bas"] + p["sure"] - p["capraz"]
+    return out
+
+
+def benzersiz_sure(parcalar: list[dict]) -> float:
+    if not parcalar:
+        return 0.0
+    return round(sum(p["sure"] for p in parcalar) - sum(p["capraz"] for p in parcalar), 3)

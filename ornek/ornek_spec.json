@@ -4,25 +4,16 @@
   "id": "ORNEK_uzun_tr",
   "dil": "tr",
   "baslik": "ÖRNEK · İlk hissin neden bazen bu kadar net? Saju ve şaman",
-  "aciklama": "ÖRNEK iş emri (deneme verisi). Saju ve Kore şamanizminin \"ilk his\" konusuna nasıl baktığını anlatan bilgilendirici bir özet. Bu video kehanet değildir; geleneklerin bakış açılarını aktarır.",
+  "aciklama": "ÖRNEK iş emri (deneme verisi). Saju ve Türk şamanizminin \"ilk his\" konusuna nasıl baktığını anlatan bilgilendirici bir özet. Bu video kehanet değildir; geleneklerin bakış açılarını aktarır.",
   "etiketler": [
     "saju",
     "şaman",
     "şamanizm",
+    "türk şamanizmi",
     "sezgi",
     "bilgi"
   ],
   "playlistler": [],
-  "kaynaklar": [
-    {
-      "ad": "Four Pillars of Destiny (Saju), Wikipedia",
-      "url": "https://en.wikipedia.org/wiki/Four_Pillars_of_Destiny"
-    },
-    {
-      "ad": "Korean shamanism, Wikipedia",
-      "url": "https://en.wikipedia.org/wiki/Korean_shamanism"
-    }
-  ],
   "not": "Bu içerik bilgilendirme amaçlıdır; kişisel tavsiye değildir.",
   "bolumler": [
     {
@@ -86,7 +77,7 @@
       "grup": "saman",
       "cumleler": [
         {
-          "ses": "Kore şamanizminde mudang denen şamanlar, törenlerde doğayla insan arasında köprü kurar."
+          "ses": "Türk şamanizminde kam denen şamanlar, törenlerde gökle ve doğayla insan arasında köprü kurar."
         },
         {
           "ses": "Bu gelenekte ateş, su, rüzgâr ve toprak birer anlatım dilidir."

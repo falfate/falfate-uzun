@@ -31,6 +31,31 @@ class KuruRenderTest(unittest.TestCase):
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
+    def test_kisa_kuru_yatay_zemin(self):
+        from uzun.qa import olc
+        from uzun.render import render
+        d = Path(tempfile.mkdtemp())
+        bg = d / "bg"
+        bg.mkdir()
+        for i, renk in enumerate(("#334455", "#553333", "#335544")):
+            calistir = __import__("subprocess").run
+            calistir(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi",
+                      "-i", f"color=c={renk}:s=1920x1080:d=2:r=24",
+                      "-pix_fmt", "yuv420p", str(bg / f"ortak_0{i+1}.mp4")], check=True, timeout=30)
+        s = copy.deepcopy(ORNEK)
+        s["bolumler"] = [s["bolumler"][0], s["bolumler"][1], s["bolumler"][-1]]
+        try:
+            with mock.patch.dict(os.environ, {"UZUN_TTS": "sessiz", "UZUN_BG_DIR": str(bg)}):
+                meta = render(s, d / "out", kuru=True, onizleme=False)
+            self.assertEqual(meta["zemin"], "yatay")
+            self.assertGreaterEqual(meta["parca_sayisi"], 2)
+            o = olc(d / "out" / "video.mp4")
+            self.assertEqual((o["genislik"], o["yukseklik"]), (640, 360))
+            self.assertAlmostEqual(o["sure"], meta["planlanan_sure"], delta=0.8)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+
 
 if __name__ == "__main__":
     unittest.main()

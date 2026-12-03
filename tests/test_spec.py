@@ -42,7 +42,7 @@ class SpecTest(unittest.TestCase):
 
     def test_kaynak_url_https(self):
         s = copy.deepcopy(ORNEK)
-        s["kaynaklar"][0]["url"] = "http://ornek.org"
+        s["kaynaklar"] = [{"ad": "K", "url": "http://ornek.org"}]
         self.assertTrue(any("https" in x for x in sp.dogrula(s)))
 
     def test_ass_ozel_karakter(self):
