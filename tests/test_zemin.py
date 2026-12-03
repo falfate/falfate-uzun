@@ -1,5 +1,6 @@
 """Yatay zemin havuzu: önek, dönüş, peş peşe tekrar yok, döngü, çapraz, yedek (boş havuz)."""
 import os
+from datetime import date
 import tempfile
 import unittest
 from pathlib import Path
@@ -221,6 +222,51 @@ class ZeminTest(unittest.TestCase):
         self.assertEqual(etiket_t(1), "saju")
         self.assertEqual(etiket_t(60), "saman")
         self.assertEqual(etiket_t(110), "ortak")
+
+    def test_zemin_gun_spec(self):
+        self.assertEqual(zemin.zemin_gun({"id": "2026-12-04_uzun_tr"}), date(2026, 12, 4))
+        self.assertEqual(zemin.zemin_gun({"tarih": "2026-12-25"}), date(2026, 12, 25))
+        self.assertEqual(zemin.zemin_gun({"publish_at": "2026-12-05T19:30:00+03:00"}), date(2026, 12, 5))
+        # UTC 22:00 = İstanbul'da ertesi gün
+        self.assertEqual(zemin.zemin_gun({"publish_at": "2026-12-04T22:00:00Z"}), date(2026, 12, 5))
+        self.assertEqual(zemin.zemin_gun({}, bugun=date(2026, 1, 2)), date(2026, 1, 2))
+        self.assertEqual(zemin.zemin_gun(bugun=date(2026, 1, 2)), date(2026, 1, 2))
+
+    def test_gunluk_kaydirma(self):
+        """Farklı günler farklı ilk klip; aynı gün birebir aynı dizi; peş peşe tekrar yok."""
+        havuz = [_k("ortak_01.mp4", 4), _k("ortak_02.mp4", 4), _k("ortak_03.mp4", 4),
+                 _k("ortak_04.mp4", 4), _k("saju_01.mp4", 4)]
+        bolumler, araliklar = [{"grup": "saat"}], [(0, 16)]
+        a = zemin.zemin_parcalari(bolumler, araliklar, havuz, 0.6, gun=date(2026, 12, 4))
+        b = zemin.zemin_parcalari(bolumler, araliklar, havuz, 0.6, gun=date(2026, 12, 5))
+        a2 = zemin.zemin_parcalari(bolumler, araliklar, havuz, 0.6, gun=date(2026, 12, 4))
+        self.assertEqual([x["id"] for x in a], [x["id"] for x in a2])
+        self.assertNotEqual(a[0]["id"], b[0]["id"])
+        self.assertNotEqual([x["id"] for x in a], [x["id"] for x in b])
+        self.assertTrue(all(x != y for x, y in zip([i["id"] for i in a], [i["id"] for i in a][1:])))
+        self.assertTrue(all(x != y for x, y in zip([i["id"] for i in b], [i["id"] for i in b][1:])))
+        # yeniyil benzeri tek önek havuzu
+        yil = [_k("yeniyil_0%d.mp4" % i, 4) for i in range(1, 6)] + [_k("ortak_02_fener.mp4", 4)]
+        ya = zemin.zemin_parcalari(bolumler, araliklar, yil, 0.6, gun=date(2026, 12, 4))
+        yb = zemin.zemin_parcalari(bolumler, araliklar, yil, 0.6, gun=date(2026, 12, 5))
+        self.assertEqual([x["id"] for x in ya],
+                         [x["id"] for x in zemin.zemin_parcalari(bolumler, araliklar, yil, 0.6, gun=date(2026, 12, 4))])
+        self.assertNotEqual(ya[0]["id"], yb[0]["id"])
+        # bölüm sınırı + saman yedek, tarihli
+        hav2 = [_k("saju_01.mp4", 3.92), _k("saju_02.mp4", 3.92),
+                _k("ortak_01.mp4", 3.92), _k("ortak_02.mp4", 3.92)]
+        p = zemin.zemin_parcalari(
+            [{"grup": "saju"}, {"grup": "saman"}], [(0, 12.0), (12.0, 24.0)], hav2, 0.6,
+            gun=date(2026, 12, 8))
+        self.assertAlmostEqual(zemin.benzersiz_sure(p), 24.0, places=2)
+
+        def etiket_t(t):
+            for x in p:
+                if t < x["bas"] + x["sure"] - x["capraz"] - 1e-6:
+                    return x["on_ek"]
+            return p[-1]["on_ek"]
+        self.assertEqual(etiket_t(1), "saju")
+        self.assertEqual(etiket_t(13), "ortak")
 
 
 if __name__ == "__main__":

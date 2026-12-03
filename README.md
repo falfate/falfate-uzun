@@ -72,7 +72,7 @@ Dosya adı öneki, bölümün konusuna göre seçilir:
 | `ortak_01.mp4`, `ortak_02.mp4`, … | Giriş, kapanış ve diğer bölümler; ayrıca bir önekte tek klip kalırsa peş peşe tekrarı bozmak için |
 
 Kurallar: MP4 (H.264 önerilir), 1920×1080, ~8 sn. Aynı klip peş peşe gelmez; anlatı daha uzunsa klip döngüye alınır;
-klipler arasında 0,6 sn çapraz geçiş vardır; kare 16:9'a cover-crop edilir. Klasör boşsa yedek yol kullanılır.
+klipler arasında 0,6 sn çapraz geçiş vardır; kare 16:9'a cover-crop edilir. Sıra, iş emrinin tarihine (yoksa bugünün Europe/Istanbul tarihi) göre her önekte kaydırılır; aynı gün her zaman aynı diziyi verir. Klasör boşsa yedek yol kullanılır.
 Yeni Yıl seti ayrıdır (`klipler/yeniyil/`); iş emrinde `zemin_seti: "yeniyil"` ile seçilir ve varsayılan dönüş onu okumaz.
 
 ## GitHub Actions

@@ -156,12 +156,13 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
     paralel = is_parcacigi or max(1, min(4, (os.cpu_count() or 2)))
     ara_crf = 18 if not kuru else 26
     havuz = zemin_mod.zemin_havuzu(spec, a)
-    plan_z = zemin_mod.zemin_parcalari(bolumler, araliklar, havuz, zemin_mod.capraz_sn(a)) if havuz else []
+    gun = zemin_mod.zemin_gun(spec)
+    plan_z = zemin_mod.zemin_parcalari(bolumler, araliklar, havuz, zemin_mod.capraz_sn(a), gun=gun) if havuz else []
     zemin_kip = "yatay" if plan_z else "yedek"
     if plan_z:
         _taban_zemin(plan_z, is_k, w, h, fps, prof["ara_preset"], ara_crf, paralel)
         parca_sayisi = len(plan_z)
-        log(f"Görüntü: yatay zemin, {parca_sayisi} parça")
+        log(f"Görüntü: yatay zemin, {parca_sayisi} parça, gün {gun.isoformat()}")
     else:
         m = klipler()
         ks = {k: float(v["sure"]) for k, v in m.items()}

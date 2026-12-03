@@ -6,9 +6,16 @@ dosya süresi `sure_al` ile enjekte edilebilir (test).
 from __future__ import annotations
 
 import os
+import random
+import re
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from .ortak import KOK, ayar, sure
+
+TZ = ZoneInfo("Europe/Istanbul")
+_TARIH = re.compile(r"(20\d{2}-\d{2}-\d{2})")
 
 ON_EKLER = ("saju", "saman", "ortak")
 UZANTILAR = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
@@ -42,6 +49,59 @@ def capraz_sn(a: dict | None = None) -> float:
     except (TypeError, ValueError):
         v = VARSAYILAN_CAPRAZ
     return max(0.0, min(v, 2.5))
+
+
+
+def _parse_gun(v) -> date | None:
+    if v is None:
+        return None
+    if isinstance(v, datetime):
+        return (v.astimezone(TZ) if v.tzinfo else v).date()
+    if isinstance(v, date):
+        return v
+    s = str(v).strip()
+    try:
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return (dt.astimezone(TZ) if dt.tzinfo else dt).date()
+    except ValueError:
+        pass
+    m = _TARIH.search(s)
+    if not m:
+        return None
+    try:
+        return date.fromisoformat(m.group(1))
+    except ValueError:
+        return None
+
+
+def zemin_gun(spec: dict | None = None, bugun: date | None = None) -> date:
+    """İş emri tarihi: tarih / gun / zemin_gun / yayin_tarihi / publish_at / yayin_zamani,
+    yoksa `id` içindeki YYYY-MM-DD, yoksa bugün (Europe/Istanbul)."""
+    if spec:
+        for k in ("tarih", "gun", "zemin_gun", "yayin_tarihi", "publish_at", "yayin_zamani"):
+            g = _parse_gun(spec.get(k))
+            if g:
+                return g
+        g = _parse_gun(spec.get("id"))
+        if g:
+            return g
+    return bugun or datetime.now(TZ).date()
+
+
+def _gunluk_sira(hav: list[dict], etiket: str, gun: date | None) -> list[dict]:
+    """Ada göre sırayı, günün ordinaline göre kaydırır; kalanı tarihle kilitli karıştırır.
+
+    İlk klip = sıralı havuz[ordinal % n] — ardışık günler (n≥2) farklı başlangıç verir.
+    gun yoksa sıralama değişmez (testler için).
+    """
+    if not hav or gun is None:
+        return list(hav)
+    sira = list(hav)
+    n = len(sira)
+    bas = sira[gun.toordinal() % n]
+    kalan = [x for x in sira if x["id"] != bas["id"]]
+    random.Random(f"uzun-zemin:{gun.isoformat()}:{etiket}").shuffle(kalan)
+    return [bas] + kalan
 
 
 def on_ek(ad: str) -> str:
@@ -124,16 +184,28 @@ def zemin_havuzu(spec: dict | None = None, a: dict | None = None, sure_al=None,
     return havuz
 
 
-def _adaylar(havuz: list[dict], etiket: str, son_id: str | None, isaret: dict[str, int]) -> dict:
+def _adaylar(havuz: list[dict], etiket: str, son_id: str | None, isaret: dict[str, int],
+             gun: date | None = None, sira: dict | None = None) -> dict:
     """Tercih önekli klipler; tek klibe düşünce (veya önek boşsa) ortak / diğerlerine düşer. Aynı id peş peşe gelmez."""
     tercih = [k for k in havuz if k["on_ek"] == etiket]
     yedek = [k for k in havuz if k["on_ek"] == "ortak"]
     if etiket == "ortak":
-        birincil = tercih or list(havuz)
-        ikincil: list[dict] = [k for k in havuz if k not in birincil]
+        ham_bir = tercih or list(havuz)
+        ham_iki: list[dict] = [k for k in havuz if k not in ham_bir]
     else:
-        birincil = tercih
-        ikincil = yedek or [k for k in havuz if k["on_ek"] != etiket]
+        ham_bir = tercih
+        ham_iki = yedek or [k for k in havuz if k["on_ek"] != etiket]
+    bellek = sira if sira is not None else {}
+
+    def hazir(hav: list[dict], anahtar: str) -> list[dict]:
+        if not hav:
+            return []
+        if anahtar not in bellek:
+            bellek[anahtar] = _gunluk_sira(hav, anahtar, gun)
+        return bellek[anahtar]
+
+    birincil = hazir(ham_bir, f"p:{etiket}")
+    ikincil = hazir(ham_iki, f"y:{etiket}")
 
     def sec(hav: list[dict], anahtar: str) -> dict | None:
         if not hav:
@@ -153,12 +225,14 @@ def _adaylar(havuz: list[dict], etiket: str, son_id: str | None, isaret: dict[st
 
 
 def zemin_parcalari(bolumler: list[dict], araliklar: list[tuple[float, float]],
-                    havuz: list[dict], capraz: float = VARSAYILAN_CAPRAZ) -> list[dict]:
+                    havuz: list[dict], capraz: float = VARSAYILAN_CAPRAZ,
+                    gun: date | None = None) -> list[dict]:
     """Tüm videoyu zemin klipleriyle doldurur.
 
     Dönüş: [{id, yol, on_ek, bas, sure, capraz}] — `sure` klibin oynatma süresi (kaynak, döngü dahil);
     `capraz` bir sonraki klibe geçiş (son parçada 0). Benzersiz süre: sum(sure) - sum(capraz) = toplam.
     Aynı klip peş peşe gelmez (havuzda başka klip varken); tek klipte süre uzatılır (döngü), yeni parça açılmaz.
+    `gun` verilirse her önek havuzu o güne göre kaydırılır ve karıştırılır (yeniyil seti dahil).
     """
     if not havuz or not araliklar:
         return []
@@ -170,6 +244,7 @@ def zemin_parcalari(bolumler: list[dict], araliklar: list[tuple[float, float]],
     t = 0.0
     son_id: str | None = None
     isaret: dict[str, int] = {}
+    sira: dict[str, list[dict]] = {}
 
     def bolum_i(an: float) -> int:
         for i, (b, e) in enumerate(araliklar):
@@ -180,7 +255,7 @@ def zemin_parcalari(bolumler: list[dict], araliklar: list[tuple[float, float]],
     while t < hedef - 1e-6:
         i = bolum_i(t)
         etiket = bolum_etiket(bolumler[i] if i < len(bolumler) else {})
-        k = _adaylar(havuz, etiket, son_id, isaret)
+        k = _adaylar(havuz, etiket, son_id, isaret, gun=gun, sira=sira)
         kalan = hedef - t
         bolum_bit = float(araliklar[i][1])
         kalan_bolum = bolum_bit - t
