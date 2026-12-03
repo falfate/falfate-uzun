@@ -19,3 +19,6 @@ Bu klasör başlangıçta boştur. Klipler gelene kadar render, dikey kısa klip
 Örnek bir set: 2 Saju + 2 Şaman + 3–4 ortak = 7–8 klip. Öneksiz dosyalar `ortak` sayılır (`saju_`, `saman_`, `ortak_` veya `saju-` / `saman-` / `ortak-` kabul edilir).
 
 Anlatı kliplerin toplamından uzunsa döngüye alınır; aynı klip peş peşe gelmez; geçiş 0,6 sn çapraz soluklanmadır; kare 16:9’a sığacak şekilde cover-crop edilir.
+
+Şu an havuzda `saman_*` klip yoktur; Türk şamanizmi bölümleri `ortak_*` kliplere düşer.
+`klipler/hikaye_mektup/` ayrı bir sahne setidir ve bu dönüş tarafından okunmaz.

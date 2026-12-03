@@ -134,9 +134,19 @@ def zemin_parcalari(bolumler: list[dict], araliklar: list[tuple[float, float]],
         etiket = bolum_etiket(bolumler[i] if i < len(bolumler) else {})
         k = _adaylar(havuz, etiket, son_id, isaret)
         kalan = hedef - t
+        bolum_bit = float(araliklar[i][1])
+        kalan_bolum = bolum_bit - t
+        esik = max(0.5, capraz + 0.3)
+        # Bölüm sınırında kısa kuyruk: önceki klibi uzat, sonraki bölüm kendi etiketini seçsin
+        if i < len(araliklar) - 1 and 0 < kalan_bolum < esik and out:
+            out[-1]["sure"] = round(out[-1]["sure"] + kalan_bolum, 3)
+            t += kalan_bolum
+            continue
         kullan = min(float(k["sure"]), kalan)
-        # Çok kısa kuyruk: yeni parça açma, önceki (veya bu) klibi uzat
-        if 0 < kalan - kullan < max(0.5, capraz + 0.3):
+        if i < len(araliklar) - 1:
+            kullan = min(kullan, max(kalan_bolum, 0.0))
+        # Videonun sonundaki çok kısa kuyruk: yeni parça açma
+        if 0 < kalan - kullan < esik:
             kullan = kalan
         if out and out[-1]["id"] == k["id"]:
             out[-1]["sure"] = round(out[-1]["sure"] + kullan, 3)

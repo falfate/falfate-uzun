@@ -123,6 +123,39 @@ class ZeminTest(unittest.TestCase):
                 self.assertTrue(str(rel).endswith("klipler/uzun_bg"))
             self.assertEqual(zemin.capraz_sn({"uzun_bg": {"capraz_sn": 0.8}}), 0.8)
 
+    def test_kisa_klip_392_ve_saman_yoksa_ortak(self):
+        """3,92 sn klipler (0,6 < süre) döner; saman_* yoksa saman bölümü hatasız ortak'a düşer."""
+        havuz = [_k("saju_01_agac.mp4", 3.92), _k("saju_02_ates.mp4", 3.92),
+                 _k("ortak_01_tohum.mp4", 3.92), _k("ortak_02_fener.mp4", 3.92)]
+        bolumler = [{"grup": "saju"}, {"grup": "saman"}, {"grup": "saat"}]
+        araliklar = [(0, 12.0), (12.0, 24.0), (24.0, 36.0)]
+        p = zemin.zemin_parcalari(bolumler, araliklar, havuz, 0.6)
+        self.assertAlmostEqual(zemin.benzersiz_sure(p), 36.0, places=2)
+        self.assertTrue(all(a != b for a, b in zip([x["id"] for x in p], [x["id"] for x in p][1:])))
+        self.assertTrue(all(x["capraz"] == 0.6 for x in p[:-1]))
+        self.assertEqual(p[-1]["capraz"], 0.0)
+        # saman bölümü (12–24) ortak önekli, saju_* değil
+        def parca_t(t):
+            for x in p:
+                if t < x["bas"] + x["sure"] - x["capraz"] - 1e-6:
+                    return x
+            return p[-1]
+        self.assertEqual(parca_t(1)["on_ek"], "saju")
+        self.assertEqual(parca_t(13)["on_ek"], "ortak")
+        self.assertEqual(parca_t(25)["on_ek"], "ortak")
+        self.assertTrue(all(x["sure"] >= 3.92 for x in p[:-1]))  # capraz için uzatma
+
+    def test_hikaye_klasoru_okunmaz(self):
+        """havuz_tara yalnızca verilen klasörü tarar; kardeş hikaye_mektup karışmaz."""
+        with tempfile.TemporaryDirectory() as d:
+            bg, hk = Path(d) / "uzun_bg", Path(d) / "hikaye_mektup"
+            bg.mkdir(); hk.mkdir()
+            (bg / "ortak_01.mp4").write_bytes(b"x")
+            (hk / "sahne01.mp4").write_bytes(b"x")
+            h = zemin.havuz_tara(bg, sure_al=lambda p: 3.92)
+            self.assertEqual([x["id"] for x in h], ["ortak_01"])
+            self.assertFalse(any("sahne" in x["id"] for x in h))
+
 
 if __name__ == "__main__":
     unittest.main()
