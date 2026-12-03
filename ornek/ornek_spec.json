@@ -3,12 +3,12 @@
   "ornek": true,
   "id": "ORNEK_uzun_tr",
   "dil": "tr",
-  "baslik": "ÖRNEK · İlk hissin neden bazen bu kadar net?",
-  "aciklama": "ÖRNEK iş emri (deneme verisi). Saju, Kore şamanizmi ve Batı astrolojisinin \"ilk his\" konusuna nasıl baktığını anlatan bilgilendirici bir özet. Bu video kehanet değildir; geleneklerin bakış açılarını aktarır.",
+  "baslik": "ÖRNEK · İlk hissin neden bazen bu kadar net? Saju ve şaman",
+  "aciklama": "ÖRNEK iş emri (deneme verisi). Saju ve Kore şamanizminin \"ilk his\" konusuna nasıl baktığını anlatan bilgilendirici bir özet. Bu video kehanet değildir; geleneklerin bakış açılarını aktarır.",
   "etiketler": [
     "saju",
     "şaman",
-    "astroloji",
+    "şamanizm",
     "sezgi",
     "bilgi"
   ],
@@ -21,10 +21,6 @@
     {
       "ad": "Korean shamanism, Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Korean_shamanism"
-    },
-    {
-      "ad": "Astrology, Encyclopaedia Britannica",
-      "url": "https://www.britannica.com/topic/astrology"
     }
   ],
   "not": "Bu içerik bilgilendirme amaçlıdır; kişisel tavsiye değildir.",
@@ -41,7 +37,7 @@
       ]
     },
     {
-      "ad": "Üç gelenek, üç bakış",
+      "ad": "İki gelenek, iki bakış",
       "rol": "govde",
       "grup": "balkon",
       "cumleler": [
@@ -49,13 +45,10 @@
           "ses": "Bir odaya girersin ve daha kimse konuşmadan havayı sezersin."
         },
         {
-          "ses": "Bu videoda bu duyguya üç eski geleneğin nasıl baktığını konuşacağız."
+          "ses": "Bu videoda bu duyguya iki eski geleneğin nasıl baktığını konuşacağız."
         },
         {
-          "ses": "Saju zamana, şaman doğanın döngüsüne, astroloji ise gökyüzüne bakar."
-        },
-        {
-          "ses": "Önce kısa bir not: anlatılanlar, bu geleneklerin kendi kaynaklarındaki yorumlardır."
+          "ses": "Saju zamana, şaman ise doğanın döngüsüne bakar."
         },
         {
           "ses": "Bunlar kehanet değil; insanların yüzyıllardır kendini anlamak için kullandığı bakış açıları."
@@ -110,24 +103,24 @@
       ]
     },
     {
-      "ad": "Yıldızlar: gökyüzü haritası",
+      "ad": "Saju ve şaman: ortak dil",
       "rol": "govde",
       "grup": "yagmur",
       "cumleler": [
         {
-          "ses": "Batı astrolojisi, gökyüzündeki konumları sembollerle yorumlayan çok eski bir gelenektir."
+          "ses": "Saju da şaman da insanı, içinde yaşadığı döngünün bir parçası olarak görür."
         },
         {
-          "ses": "Bu gelenekte su elementi; duygu, sezgi ve derin dinlemeyle ilişkilendirilir."
+          "ses": "Saju bu döngüyü yıl, ay, gün ve saatin ritmiyle anlatır."
         },
         {
-          "ses": "Ay'ın evreleri de bu gelenekte iç dünyayı anlatan bir dil olarak kullanılır."
+          "ses": "Şaman ise aynı döngüyü mevsimlerle, rüzgârla ve davulun sesiyle anlatır."
         },
         {
-          "ses": "Astrologlar buna, kelimelerin altındaki duyguyu duyabilme hali der."
+          "ses": "İki gelenekte de dikkat, en değerli araç olarak görülür."
         },
         {
-          "ses": "Bilim insanları ise astrolojiyi bir inanç ve kültür sistemi olarak inceler."
+          "ses": "Araştırmacılar bu gelenekleri bir inanç ve kültür mirası olarak inceler."
         }
       ]
     },
@@ -137,7 +130,7 @@
       "grup": "uyum",
       "cumleler": [
         {
-          "ses": "Üç gelenek farklı dillerle konuşsa da aynı şeyi anlatıyor gibi."
+          "ses": "İki gelenek farklı dillerle konuşsa da aynı şeyi anlatıyor gibi."
         },
         {
           "ses": "İlk his, dikkat ettiğin şeylerin sessiz bir özeti olabilir."
@@ -156,10 +149,10 @@
       "grup": "saat",
       "cumleler": [
         {
-          "ses": "Bu üç bakıştan hangisi sana daha yakın geldi?"
+          "ses": "Bu iki bakıştan hangisi sana daha yakın geldi?"
         },
         {
-          "ses": "Yorumlara bir, iki ya da üç yaz; en çok hangisinin seçildiğine birlikte bakalım."
+          "ses": "Yorumlara saju ya da şaman yaz; en çok hangisinin seçildiğine birlikte bakalım."
         },
         {
           "ses": "Bu tür okumalar için uygulamalar da var; Falfate de bunlardan biri."
@@ -169,5 +162,6 @@
         }
       ]
     }
-  ]
+  ],
+  "kaynak_notu": "Kaynak: Falfate kaynak kütüphanesi (kaynakçalı)"
 }

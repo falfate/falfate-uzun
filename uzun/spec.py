@@ -74,6 +74,8 @@ def dogrula(spec: dict, kuru: bool = False) -> list[str]:
     _metin_ok(spec.get("baslik"), "baslik", h, 100)
     if "aciklama" in spec:
         _metin_ok(spec.get("aciklama"), "aciklama", h, 2500)
+    if spec.get("kaynak_notu") is not None:
+        _metin_ok(spec.get("kaynak_notu"), "kaynak_notu", h, 200)
     if spec.get("not") is not None:
         _metin_ok(spec.get("not"), "not", h, 600)
     et = spec.get("etiketler") or []

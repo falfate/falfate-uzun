@@ -141,8 +141,15 @@ def aciklama_metni(spec: dict, bolumler_yt: list[dict]) -> str:
         parca.append(spec["aciklama"].strip())
     if bolumler_yt:
         parca.append("Bölümler\n" + "\n".join(f"{zaman_damgasi(b['bas'])} {b['ad']}" for b in bolumler_yt))
+    kaynak = []
+    if spec.get("kaynak_notu"):
+        kaynak.append(str(spec["kaynak_notu"]).strip())
     if spec.get("kaynaklar"):
-        parca.append("Kaynaklar\n" + "\n".join(f"• {k['ad']}: {k['url']}" for k in spec["kaynaklar"]))
+        if kaynak:
+            kaynak.append("Ek okuma:")
+        kaynak += [f"• {k['ad']}: {k['url']}" for k in spec["kaynaklar"]]
+    if kaynak:
+        parca.append("Kaynaklar\n" + "\n".join(kaynak))
     if spec.get("not"):
         parca.append(str(spec["not"]).strip())
     return "\n\n".join(parca)[:4900]

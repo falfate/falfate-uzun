@@ -8,11 +8,13 @@ altyazı, bölüm başlıkları ve kaynak notu ekler, sesi yayın seviyesine (�
 
 ## Ne yapar
 
-- **Bilgilendirme odaklı:** Her video kültürel geleneklerin (ör. Saju, Kore şamanizmi, Batı astrolojisi) bir konuya
-  nasıl baktığını anlatır. Kaynaklar açıklamaya yazılır ve videonun sonunda «Kaynaklar açıklamada» notu çıkar.
+- **Bilgilendirme odaklı:** Videolar Saju ve Kore şamanizmi geleneklerinin gündelik sorulara nasıl baktığını anlatır.
+  İçerik, Falfate uygulamasının **kaynakçalı kaynak kütüphanesinden** derlenir. Her videonun açıklamasında
+  `Kaynak: Falfate kaynak kütüphanesi (kaynakçalı)` satırı ve isteğe bağlı ek okuma bağlantıları bulunur;
+  videonun sonunda «Kaynaklar açıklamada» notu çıkar.
   Kehanet, kesinlik, sağlık, korku veya para iddiası içeren iş emirleri bu aracın amacı dışındadır.
-- **Satış yapmaz:** Araç ve videolar bir ürün satmaz. Anlatımda ilgili bir uygulamanın varlığından en fazla
-  geçerken söz edilebilir.
+- **Satış yapmaz:** Araç ve videolar bir ürün satmaz; açıklamada satış çağrısı yoktur. Anlatımda ilgili bir
+  uygulamanın varlığından en fazla geçerken söz edilebilir.
 - **16:9 uzun biçim:** 1920×1080, 30 fps, 2:20–2:55. Dikey kaynak klipler ortada tam yükseklik panel, arkada aynı
   klibin bulanık kopyası olarak yerleşir.
 - **YouTube bölümleri:** Bölüm başları açıklamaya otomatik yazılır (ilk 0:00, her biri ≥ 10 sn).
@@ -40,7 +42,8 @@ Gerekenler: Python 3.11+, FFmpeg (libass ile). `araclar/ffmpeg_kur.sh` statik FF
 | `id` | `[0-9A-Za-z_-]{1,40}` |
 | `dil` | `tr` |
 | `baslik`, `aciklama`, `etiketler`, `not` | YouTube başlığı/açıklaması (URL yok), ≤ 15 etiket |
-| `kaynaklar` | `[{ad, url}]` — yalnızca `https://` |
+| `kaynak_notu` | Açıklamadaki kaynak satırı, ör. `Kaynak: Falfate kaynak kütüphanesi (kaynakçalı)` (URL yok) |
+| `kaynaklar` | Ek okuma: `[{ad, url}]` — yalnızca `https://` |
 | `playlistler` | YouTube oynatma listesi kimlikleri (≤ 4) |
 | `bolumler` | 3–10 bölüm: `{ad, rol: kanca|govde|kapanis, grup | klipler, cumleler: [{ses, ekran?}]}` |
 

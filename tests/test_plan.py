@@ -42,6 +42,8 @@ class PlanTest(unittest.TestCase):
         self.assertIn("0:00 A", a)
         self.assertIn("1:05 B", a)
         self.assertIn("https://ornek.org/x", a)
+        b = plan.aciklama_metni({**s, "kaynak_notu": "Kaynak: Falfate kaynak kütüphanesi (kaynakçalı)"}, [])
+        self.assertIn("Kaynaklar\nKaynak: Falfate kaynak kütüphanesi (kaynakçalı)\nEk okuma:", b)
 
 
 if __name__ == "__main__":

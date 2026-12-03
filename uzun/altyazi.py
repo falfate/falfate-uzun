@@ -59,7 +59,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             continue
         for s, e, p in altyazi_zamanlari(parcala_ekran(ekran.replace("\n", " ")), z["bas"], z["bit"] + 0.15):
             olay.append(f"Dialogue: 0,{_t(s)},{_t(e)},Alt,,0,0,0,,{{\\fad(120,120)}}{_kac(p)}")
-    if spec.get("kaynaklar"):
+    if spec.get("kaynaklar") or spec.get("kaynak_notu"):
         olay.append(f"Dialogue: 0,{_t(max(0.0, toplam - 6.0))},{_t(toplam)},Not,,0,0,0,,{{\\fad(400,300)}}Kaynaklar açıklamada")
     return baslik + "\n".join(olay) + "\n"
 
