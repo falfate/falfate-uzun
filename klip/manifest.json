@@ -1,0 +1,133 @@
+{
+ "_aciklama": "Klip kimlikleri. 1080x1920 dikey kaynak; 16:9 karede ortada panel olarak kullanılır.",
+ "gruplar": {
+  "saman": "Şaman (ateş, duman, davul)",
+  "balkon": "Gökyüzü / balkon",
+  "saju": "Saju / tapınak",
+  "yagmur": "Gece / yağmur",
+  "uyum": "Ay ışığı / uyum",
+  "saat": "Saat / gece yarısı"
+ },
+ "klipler": {
+  "balkon_1": {
+   "dosya": "balkon_1.mp4",
+   "grup": "balkon",
+   "sure": 3.92
+  },
+  "balkon_2": {
+   "dosya": "balkon_2.mp4",
+   "grup": "balkon",
+   "sure": 3.92
+  },
+  "balkon_3": {
+   "dosya": "balkon_3.mp4",
+   "grup": "balkon",
+   "sure": 3.92
+  },
+  "balkon_4": {
+   "dosya": "balkon_4.mp4",
+   "grup": "balkon",
+   "sure": 3.92
+  },
+  "saat_1": {
+   "dosya": "saat_1.mp4",
+   "grup": "saat",
+   "sure": 3.92
+  },
+  "saat_2": {
+   "dosya": "saat_2.mp4",
+   "grup": "saat",
+   "sure": 3.92
+  },
+  "saat_3": {
+   "dosya": "saat_3.mp4",
+   "grup": "saat",
+   "sure": 3.92
+  },
+  "saat_4": {
+   "dosya": "saat_4.mp4",
+   "grup": "saat",
+   "sure": 3.92
+  },
+  "saju_1": {
+   "dosya": "saju_1.mp4",
+   "grup": "saju",
+   "sure": 3.92
+  },
+  "saju_2": {
+   "dosya": "saju_2.mp4",
+   "grup": "saju",
+   "sure": 3.92
+  },
+  "saju_3": {
+   "dosya": "saju_3.mp4",
+   "grup": "saju",
+   "sure": 3.92
+  },
+  "saju_4": {
+   "dosya": "saju_4.mp4",
+   "grup": "saju",
+   "sure": 3.92
+  },
+  "saman_1": {
+   "dosya": "saman_1.mp4",
+   "grup": "saman",
+   "sure": 3.92
+  },
+  "saman_2": {
+   "dosya": "saman_2.mp4",
+   "grup": "saman",
+   "sure": 3.92
+  },
+  "saman_3": {
+   "dosya": "saman_3.mp4",
+   "grup": "saman",
+   "sure": 3.92
+  },
+  "saman_4": {
+   "dosya": "saman_4.mp4",
+   "grup": "saman",
+   "sure": 3.92
+  },
+  "uyum_1": {
+   "dosya": "uyum_1.mp4",
+   "grup": "uyum",
+   "sure": 3.92
+  },
+  "uyum_2": {
+   "dosya": "uyum_2.mp4",
+   "grup": "uyum",
+   "sure": 3.92
+  },
+  "uyum_3": {
+   "dosya": "uyum_3.mp4",
+   "grup": "uyum",
+   "sure": 3.92
+  },
+  "uyum_4": {
+   "dosya": "uyum_4.mp4",
+   "grup": "uyum",
+   "sure": 3.92
+  },
+  "yagmur_1": {
+   "dosya": "yagmur_1.mp4",
+   "grup": "yagmur",
+   "sure": 3.92
+  },
+  "yagmur_2": {
+   "dosya": "yagmur_2.mp4",
+   "grup": "yagmur",
+   "sure": 3.92
+  },
+  "yagmur_3": {
+   "dosya": "yagmur_3.mp4",
+   "grup": "yagmur",
+   "sure": 3.92
+  },
+  "yagmur_4": {
+   "dosya": "yagmur_4.mp4",
+   "grup": "yagmur",
+   "sure": 3.92
+  }
+ }
+}

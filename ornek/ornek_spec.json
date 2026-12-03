@@ -1,0 +1,173 @@
+{
+  "surum": 1,
+  "ornek": true,
+  "id": "ORNEK_uzun_tr",
+  "dil": "tr",
+  "baslik": "ÖRNEK · İlk hissin neden bazen bu kadar net?",
+  "aciklama": "ÖRNEK iş emri (deneme verisi). Saju, Kore şamanizmi ve Batı astrolojisinin \"ilk his\" konusuna nasıl baktığını anlatan bilgilendirici bir özet. Bu video kehanet değildir; geleneklerin bakış açılarını aktarır.",
+  "etiketler": [
+    "saju",
+    "şaman",
+    "astroloji",
+    "sezgi",
+    "bilgi"
+  ],
+  "playlistler": [],
+  "kaynaklar": [
+    {
+      "ad": "Four Pillars of Destiny (Saju), Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Four_Pillars_of_Destiny"
+    },
+    {
+      "ad": "Korean shamanism, Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Korean_shamanism"
+    },
+    {
+      "ad": "Astrology, Encyclopaedia Britannica",
+      "url": "https://www.britannica.com/topic/astrology"
+    }
+  ],
+  "not": "Bu içerik bilgilendirme amaçlıdır; kişisel tavsiye değildir.",
+  "bolumler": [
+    {
+      "ad": "Giriş",
+      "rol": "kanca",
+      "grup": "saat",
+      "cumleler": [
+        {
+          "ses": "İlk hissin neden bazen bu kadar net çıkıyor?",
+          "ekran": "İLK HİSSİN\nNEDEN BU KADAR NET?"
+        }
+      ]
+    },
+    {
+      "ad": "Üç gelenek, üç bakış",
+      "rol": "govde",
+      "grup": "balkon",
+      "cumleler": [
+        {
+          "ses": "Bir odaya girersin ve daha kimse konuşmadan havayı sezersin."
+        },
+        {
+          "ses": "Bu videoda bu duyguya üç eski geleneğin nasıl baktığını konuşacağız."
+        },
+        {
+          "ses": "Saju zamana, şaman doğanın döngüsüne, astroloji ise gökyüzüne bakar."
+        },
+        {
+          "ses": "Önce kısa bir not: anlatılanlar, bu geleneklerin kendi kaynaklarındaki yorumlardır."
+        },
+        {
+          "ses": "Bunlar kehanet değil; insanların yüzyıllardır kendini anlamak için kullandığı bakış açıları."
+        }
+      ]
+    },
+    {
+      "ad": "Saju: zamanın dört sütunu",
+      "rol": "govde",
+      "grup": "saju",
+      "cumleler": [
+        {
+          "ses": "Saju, Kore'de dört sütun olarak bilinen eski bir yorum sistemidir."
+        },
+        {
+          "ses": "Yıl, ay, gün ve saat; her biri bir element ve bir hayvanla eşleştirilir."
+        },
+        {
+          "ses": "Bu geleneğe göre bazı insanlar ortamdaki değişimi daha erken fark eden bir ritim taşır."
+        },
+        {
+          "ses": "Saju der ki: ilk izlenim, aslında dikkatle toplanmış küçük işaretlerin özetidir."
+        },
+        {
+          "ses": "Yani o hızlı his, çoğu zaman sessiz bir gözlemin sonucudur."
+        },
+        {
+          "ses": "Bu sistemde amaç geleceği bilmek değil, kendi ritmini tanımaktır."
+        }
+      ]
+    },
+    {
+      "ad": "Şaman: doğanın dili",
+      "rol": "govde",
+      "grup": "saman",
+      "cumleler": [
+        {
+          "ses": "Kore şamanizminde mudang denen şamanlar, törenlerde doğayla insan arasında köprü kurar."
+        },
+        {
+          "ses": "Bu gelenekte ateş, su, rüzgâr ve toprak birer anlatım dilidir."
+        },
+        {
+          "ses": "Törenlerde davul, ritmi ve dikkati bir araya toplamak için çalınır."
+        },
+        {
+          "ses": "Şamanlar sezgiyi, rüzgârın yön değiştirmesini önceden hissetmeye benzetir."
+        },
+        {
+          "ses": "Bakış şu: doğaya kulak veren biri, insanlara da daha kolay kulak verir."
+        }
+      ]
+    },
+    {
+      "ad": "Yıldızlar: gökyüzü haritası",
+      "rol": "govde",
+      "grup": "yagmur",
+      "cumleler": [
+        {
+          "ses": "Batı astrolojisi, gökyüzündeki konumları sembollerle yorumlayan çok eski bir gelenektir."
+        },
+        {
+          "ses": "Bu gelenekte su elementi; duygu, sezgi ve derin dinlemeyle ilişkilendirilir."
+        },
+        {
+          "ses": "Ay'ın evreleri de bu gelenekte iç dünyayı anlatan bir dil olarak kullanılır."
+        },
+        {
+          "ses": "Astrologlar buna, kelimelerin altındaki duyguyu duyabilme hali der."
+        },
+        {
+          "ses": "Bilim insanları ise astrolojiyi bir inanç ve kültür sistemi olarak inceler."
+        }
+      ]
+    },
+    {
+      "ad": "Ortak ip",
+      "rol": "govde",
+      "grup": "uyum",
+      "cumleler": [
+        {
+          "ses": "Üç gelenek farklı dillerle konuşsa da aynı şeyi anlatıyor gibi."
+        },
+        {
+          "ses": "İlk his, dikkat ettiğin şeylerin sessiz bir özeti olabilir."
+        },
+        {
+          "ses": "Bir dahaki sefere ilk hissini fark etmeye çalış; ne zaman geldiğini, nasıl geldiğini."
+        },
+        {
+          "ses": "Belki de mesele hissin kendisi değil, ona kulak verip vermemen."
+        }
+      ]
+    },
+    {
+      "ad": "Kapanış",
+      "rol": "kapanis",
+      "grup": "saat",
+      "cumleler": [
+        {
+          "ses": "Bu üç bakıştan hangisi sana daha yakın geldi?"
+        },
+        {
+          "ses": "Yorumlara bir, iki ya da üç yaz; en çok hangisinin seçildiğine birlikte bakalım."
+        },
+        {
+          "ses": "Bu tür okumalar için uygulamalar da var; Falfate de bunlardan biri."
+        },
+        {
+          "ses": "Kaynaklar açıklamada. Belki senin için de bir şans vardır."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# Çekirdek (render + iş emri + API). Hepsi açık lisanslı.
+cryptography==46.0.7
+numpy==2.5.5
+edge-tts==7.3.1

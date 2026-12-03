@@ -1,0 +1,7 @@
+# Yerel Türkçe TTS (yazgı-tts, Apache-2.0) — CPU torch.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+huggingface-hub==2.4.0
+soundfile==0.14.0
+normalizer-tr==0.7.0
+yazgi-tts[hub] @ https://huggingface.co/erkamk/yazgi-tts-1/resolve/87c89ad84556fb3f1c171f7f88a37ddc0f806b04/dist/yazgi_tts-0.1.0-py3-none-any.whl

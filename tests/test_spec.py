@@ -1,0 +1,66 @@
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from uzun import spec as sp
+
+ORNEK = json.loads((Path(__file__).resolve().parent.parent / "ornek" / "ornek_spec.json").read_text(encoding="utf-8"))
+
+
+class SpecTest(unittest.TestCase):
+    def test_ornek_gecerli(self):
+        self.assertEqual(sp.dogrula(ORNEK), [])
+
+    def test_sifrele_coz(self):
+        try:
+            from cryptography.fernet import Fernet
+        except ImportError:
+            self.skipTest("cryptography yok")
+        k = Fernet.generate_key()
+        t = sp.sifrele(ORNEK, k)
+        self.assertNotIn("Saju", t)
+        self.assertEqual(sp.coz(t, k), ORNEK)
+        with self.assertRaises(ValueError):
+            sp.coz(t, Fernet.generate_key())
+        self.assertLess(len(t), 60000)
+
+    def test_hata_metni_icerik_sizdirmaz(self):
+        s = copy.deepcopy(ORNEK)
+        s["bolumler"][1]["cumleler"][0]["ses"] = "gizli cümle www.ornek.com adresinde"
+        h = sp.dogrula(s)
+        self.assertTrue(h)
+        self.assertFalse(any("gizli cümle" in x for x in h))
+
+    def test_klip_ve_rol(self):
+        s = copy.deepcopy(ORNEK)
+        s["bolumler"][2]["klipler"] = ["../../etc/passwd"]
+        s["bolumler"][3]["rol"] = "baska"
+        h = " ".join(sp.dogrula(s))
+        self.assertIn("klip", h)
+        self.assertIn("rol", h)
+
+    def test_kaynak_url_https(self):
+        s = copy.deepcopy(ORNEK)
+        s["kaynaklar"][0]["url"] = "http://ornek.org"
+        self.assertTrue(any("https" in x for x in sp.dogrula(s)))
+
+    def test_ass_ozel_karakter(self):
+        s = copy.deepcopy(ORNEK)
+        s["bolumler"][1]["cumleler"][0]["ses"] = "bir {\\pos(1,1)} deneme"
+        self.assertTrue(sp.dogrula(s))
+
+    def test_id_ve_playlist(self):
+        s = copy.deepcopy(ORNEK)
+        s["id"] = "a b"
+        s["playlistler"] = ["kısa"]
+        h = " ".join(sp.dogrula(s))
+        self.assertIn("id", h)
+        self.assertIn("playlist", h)
+
+    def test_grup_klipleri(self):
+        self.assertEqual(sp.bolum_klipleri({"grup": "saju"}), ["saju_1", "saju_2", "saju_3", "saju_4"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,7 @@
+cikti/
+__pycache__/
+*.pyc
+.venv/
+_ses_onbellek/
+*.tmp.wav
+spec.json
