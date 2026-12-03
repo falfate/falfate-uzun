@@ -185,6 +185,43 @@ class ZeminTest(unittest.TestCase):
             self.assertNotIn("sahne01", ids)
             self.assertEqual(zemin.zemin_havuzu({"zemin_seti": "yok"}, sure_al=olc, kok=kok), [])
 
+    def test_karisik_sure_392_ve_793(self):
+        """3,92 ve 7,93 sn klipler aynı dönüşte; çapraz 0,6 her iki süreden kısa, toplam süre tutar."""
+        havuz = [_k("ortak_01_tohum.mp4", 3.92), _k("ortak_05_topac.mp4", 7.93),
+                 _k("ortak_06_acan_cicek.mp4", 7.93), _k("saju_01_agac.mp4", 3.92)]
+        bolumler = [{"grup": "saat"}, {"grup": "saju"}]
+        p = zemin.zemin_parcalari(bolumler, [(0, 20.0), (20.0, 40.0)], havuz, 0.6)
+        self.assertAlmostEqual(zemin.benzersiz_sure(p), 40.0, places=2)
+        ids = [x["id"] for x in p]
+        self.assertTrue(all(a != b for a, b in zip(ids, ids[1:])))
+        self.assertTrue(all(x["capraz"] == 0.6 for x in p[:-1]))
+        self.assertEqual(p[-1]["capraz"], 0.0)
+        # her iki süre de kullanılmış olmalı (uzatma/çapraz ile 7,93 kaynak ≥ 7,93 veya 3,92 kaynak)
+        sureler = {x["id"]: x["sure"] - x["capraz"] for x in p}
+        self.assertTrue(any(abs(v - 7.93) < 0.05 or v > 7.0 for k, v in sureler.items() if "topac" in k or "cicek" in k))
+        self.assertTrue(any("saju" in i for i in ids))
+
+    def test_gercek_havuz_karisik_sure(self):
+        """Depodaki uzun_bg: karışık süreler, saman/saju/ortak önekleri, plan hatasız."""
+        h = zemin.havuz_tara(zemin.zemin_klasor({"uzun_bg": {"klasor": "klipler/uzun_bg"}}))
+        if len(h) < 10:
+            self.skipTest("uzun_bg klipleri yok")
+        sureler = {round(x["sure"], 2) for x in h}
+        self.assertTrue(any(s < 5 for s in sureler) and any(s > 7 for s in sureler))
+        bolumler = [{"grup": "saju"}, {"grup": "saman"}, {"grup": "saat"}]
+        p = zemin.zemin_parcalari(bolumler, [(0, 50), (50, 100), (100, 160)], h, 0.6)
+        self.assertAlmostEqual(zemin.benzersiz_sure(p), 160.0, delta=0.05)
+        ids = [x["id"] for x in p]
+        self.assertTrue(all(a != b for a, b in zip(ids, ids[1:])))
+        def etiket_t(t):
+            for x in p:
+                if t < x["bas"] + x["sure"] - x["capraz"] - 1e-6:
+                    return x["on_ek"]
+            return p[-1]["on_ek"]
+        self.assertEqual(etiket_t(1), "saju")
+        self.assertEqual(etiket_t(60), "saman")
+        self.assertEqual(etiket_t(110), "ortak")
+
 
 if __name__ == "__main__":
     unittest.main()
