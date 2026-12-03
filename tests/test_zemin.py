@@ -156,6 +156,35 @@ class ZeminTest(unittest.TestCase):
             self.assertEqual([x["id"] for x in h], ["ortak_01"])
             self.assertFalse(any("sahne" in x["id"] for x in h))
 
+    def test_zemin_seti_yeniyil(self):
+        """yeniyil seti: klasör + üç ortak ek; varsayılan havuz yeniyil okumaz."""
+        with tempfile.TemporaryDirectory() as d:
+            kok = Path(d)
+            yil, bg, hk = kok / "klipler" / "yeniyil", kok / "klipler" / "uzun_bg", kok / "klipler" / "hikaye_mektup"
+            yil.mkdir(parents=True); bg.mkdir(parents=True); hk.mkdir(parents=True)
+            for ad in ("yeniyil_01_anahtar.mp4", "yeniyil_02_buz_eriyen_cam.mp4"):
+                (yil / ad).write_bytes(b"x")
+            for ad in ("ortak_01_tohum.mp4", "ortak_02_fener.mp4", "ortak_03_karli_orman.mp4",
+                       "ortak_04_parlayan_agac.mp4", "saju_01_agac.mp4"):
+                (bg / ad).write_bytes(b"x")
+            (hk / "sahne01.mp4").write_bytes(b"x")
+            olc = lambda p: 3.92
+            varsayilan = zemin.havuz_tara(bg, sure_al=olc)
+            self.assertEqual(sorted(x["id"] for x in varsayilan),
+                             ["ortak_01_tohum", "ortak_02_fener", "ortak_03_karli_orman",
+                              "ortak_04_parlayan_agac", "saju_01_agac"])
+            self.assertFalse(any("yeniyil" in x["id"] or "sahne" in x["id"] for x in varsayilan))
+            h = zemin.zemin_havuzu({}, a={"uzun_bg": {"klasor": str(bg)}}, sure_al=olc, kok=kok)
+            self.assertEqual({x["id"] for x in h}, {x["id"] for x in varsayilan})
+            h = zemin.zemin_havuzu({"zemin_seti": "yeniyil"}, sure_al=olc, kok=kok)
+            ids = [x["id"] for x in h]
+            self.assertEqual(ids, ["ortak_02_fener", "ortak_03_karli_orman", "ortak_04_parlayan_agac",
+                                   "yeniyil_01_anahtar", "yeniyil_02_buz_eriyen_cam"])
+            self.assertNotIn("ortak_01_tohum", ids)
+            self.assertNotIn("saju_01_agac", ids)
+            self.assertNotIn("sahne01", ids)
+            self.assertEqual(zemin.zemin_havuzu({"zemin_seti": "yok"}, sure_al=olc, kok=kok), [])
+
 
 if __name__ == "__main__":
     unittest.main()

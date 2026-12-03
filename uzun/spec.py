@@ -9,6 +9,7 @@ import re
 import zlib
 
 from .ortak import KLIP, oku_json
+from .zemin import SETLER
 
 SURUM = 1
 TTL_SN = 3 * 24 * 3600  # 3 günden eski iş emri reddedilir (yeniden oynatmaya karşı)
@@ -81,6 +82,10 @@ def dogrula(spec: dict, kuru: bool = False) -> list[str]:
     et = spec.get("etiketler") or []
     if not isinstance(et, list) or len(et) > 15 or any(not isinstance(x, str) or len(x) > 40 or _KONTROL.search(x) for x in et):
         h.append("etiketler geçersiz (≤15, her biri ≤40)")
+    zs = spec.get("zemin_seti")
+    if zs is not None and zs != "":
+        if not isinstance(zs, str) or zs.strip().lower() not in SETLER:
+            h.append("zemin_seti geçersiz")
     pl = spec.get("playlistler") or []
     if not isinstance(pl, list) or len(pl) > 4 or any(not _PLAYLIST.match(str(x)) for x in pl):
         h.append("playlistler geçersiz")

@@ -61,6 +61,14 @@ class SpecTest(unittest.TestCase):
     def test_grup_klipleri(self):
         self.assertEqual(sp.bolum_klipleri({"grup": "saju"}), ["saju_1", "saju_2", "saju_3", "saju_4"])
 
+    def test_zemin_seti(self):
+        s = copy.deepcopy(ORNEK)
+        self.assertEqual(sp.dogrula(s), [])
+        s["zemin_seti"] = "yeniyil"
+        self.assertEqual(sp.dogrula(s), [])
+        s["zemin_seti"] = "gizli"
+        self.assertTrue(any("zemin_seti" in x for x in sp.dogrula(s)))
+
 
 if __name__ == "__main__":
     unittest.main()

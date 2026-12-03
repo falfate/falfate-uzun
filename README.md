@@ -45,6 +45,7 @@ Gerekenler: Python 3.11+, FFmpeg (libass ile). `araclar/ffmpeg_kur.sh` statik FF
 | `kaynak_notu` | Açıklamadaki kaynak satırı, ör. `Kaynak: Falfate kaynak kütüphanesi (kaynakçalı)` (URL yok) |
 | `kaynaklar` | İsteğe bağlı ek okuma: `[{ad, url}]` — yalnızca `https://`. Varsayılan iş emirlerinde kullanılmaz. |
 | `playlistler` | YouTube oynatma listesi kimlikleri (≤ 4) |
+| `zemin_seti` | İsteğe bağlı zemin havuzu: `yeniyil` → `klipler/yeniyil/` + üç ortak klip. Yoksa varsayılan `uzun_bg`. |
 | `bolumler` | 3–10 bölüm: `{ad, rol: kanca|govde|kapanis, grup | klipler, zemin?, cumleler: [{ses, ekran?}]}` |
 
 Klip grupları ve kimlikleri: `klip/manifest.json` (yedek görüntü). İlk bölüm `kanca` olmalıdır (büyük ekran sorusu).
@@ -72,6 +73,7 @@ Dosya adı öneki, bölümün konusuna göre seçilir:
 
 Kurallar: MP4 (H.264 önerilir), 1920×1080, ~8 sn. Aynı klip peş peşe gelmez; anlatı daha uzunsa klip döngüye alınır;
 klipler arasında 0,6 sn çapraz geçiş vardır; kare 16:9'a cover-crop edilir. Klasör boşsa yedek yol kullanılır.
+Yeni Yıl seti ayrıdır (`klipler/yeniyil/`); iş emrinde `zemin_seti: "yeniyil"` ile seçilir ve varsayılan dönüş onu okumaz.
 
 ## GitHub Actions
 

@@ -14,6 +14,14 @@ ON_EKLER = ("saju", "saman", "ortak")
 UZANTILAR = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
 VARSAYILAN_KLASOR = "klipler/uzun_bg"
 VARSAYILAN_CAPRAZ = 0.6
+# Adlandırılmış setler. Varsayılan dönüş yalnızca uzun_bg okur; yeniyil ayrıdır.
+SETLER = {
+    "yeniyil": {
+        "klasor": "klipler/yeniyil",
+        "ek_klasor": VARSAYILAN_KLASOR,
+        "ek": ["ortak_02_fener.mp4", "ortak_03_karli_orman.mp4", "ortak_04_parlayan_agac.mp4"],
+    },
+}
 
 
 def zemin_klasor(a: dict | None = None) -> Path:
@@ -74,6 +82,46 @@ def havuz_tara(klasor: Path, sure_al=None) -> list[dict]:
             continue
         out.append({"id": p.stem, "yol": p, "on_ek": on_ek(p.name), "sure": d})
     return out
+
+
+
+def _kok_yol(k: str, kok: Path) -> Path:
+    p = Path(k)
+    return p if p.is_absolute() else kok / p
+
+
+def zemin_havuzu(spec: dict | None = None, a: dict | None = None, sure_al=None,
+                 kok: Path | None = None) -> list[dict]:
+    """İş emrindeki `zemin_seti` varsa o set + ek dosyalar; yoksa varsayılan uzun_bg (UZUN_BG_DIR geçerli).
+
+    `yeniyil`: klipler/yeniyil/* ve uzun_bg içinden ortak_02_fener, ortak_03_karli_orman, ortak_04_parlayan_agac.
+    Varsayılan havuz yeniyil klasörünü okumaz.
+    """
+    kok = kok or KOK
+    set_adi = str((spec or {}).get("zemin_seti") or "").strip().lower()
+    if not set_adi:
+        return havuz_tara(zemin_klasor(a), sure_al)
+    cfg = SETLER.get(set_adi)
+    if not cfg:
+        return []
+    havuz = havuz_tara(_kok_yol(cfg["klasor"], kok), sure_al)
+    ids = {x["id"] for x in havuz}
+    ek_dir = _kok_yol(cfg.get("ek_klasor") or VARSAYILAN_KLASOR, kok)
+    olc = sure_al or sure
+    for ad in cfg.get("ek") or []:
+        p = ek_dir / ad
+        if p.suffix.lower() not in UZANTILAR or p.name.startswith(".") or not p.is_file():
+            continue
+        try:
+            d = float(olc(p))
+        except Exception:  # noqa: BLE001
+            continue
+        if d < 0.5 or p.stem in ids:
+            continue
+        havuz.append({"id": p.stem, "yol": p, "on_ek": on_ek(p.name), "sure": d})
+        ids.add(p.stem)
+    havuz.sort(key=lambda x: str(x["id"]).lower())
+    return havuz
 
 
 def _adaylar(havuz: list[dict], etiket: str, son_id: str | None, isaret: dict[str, int]) -> dict:

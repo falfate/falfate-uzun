@@ -155,7 +155,7 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
     t = time.time()
     paralel = is_parcacigi or max(1, min(4, (os.cpu_count() or 2)))
     ara_crf = 18 if not kuru else 26
-    havuz = zemin_mod.havuz_tara(zemin_mod.zemin_klasor(a))
+    havuz = zemin_mod.zemin_havuzu(spec, a)
     plan_z = zemin_mod.zemin_parcalari(bolumler, araliklar, havuz, zemin_mod.capraz_sn(a)) if havuz else []
     zemin_kip = "yatay" if plan_z else "yedek"
     if plan_z:
