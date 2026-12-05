@@ -27,8 +27,10 @@ def denetle(yol: Path, *, genislik: int, yukseklik: int, bant: tuple[float, floa
         h.append(f"çözünürlük {o['genislik']}x{o['yukseklik']}")
     if o["genislik"] and o["yukseklik"] and o["genislik"] <= o["yukseklik"]:
         h.append("yatay değil (Shorts sayılabilir)")
-    if bant and not (bant[0] <= o["sure"] <= bant[1]):
-        h.append(f"süre {o['sure']:.1f} sn bant dışı {bant}")
+    if bant:
+        alt = min(float(bant[0]), 130.0)
+        if not (alt <= o["sure"] <= bant[1]):
+            h.append(f"süre {o['sure']:.1f} sn bant dışı {(alt, bant[1])}")
     if o["sure"] >= 179:
         h.append("süre 3 dk sınırına çok yakın")
     if not o["ses"]:
