@@ -12,6 +12,7 @@ from .ortak import KLIP, oku_json
 from .zemin import SETLER
 
 SURUM = 1
+SURUMLER = (1, 2)
 TTL_SN = 3 * 24 * 3600  # 3 günden eski iş emri reddedilir (yeniden oynatmaya karşı)
 ROLLER = ("kanca", "govde", "kapanis")
 DILLER = ("tr", "en", "ko")
@@ -67,7 +68,7 @@ def dogrula(spec: dict, kuru: bool = False) -> list[str]:
     h: list[str] = []
     if not isinstance(spec, dict):
         return ["spec sözlük değil"]
-    if spec.get("surum") != SURUM:
+    if spec.get("surum") not in SURUMLER:
         h.append("surum desteklenmiyor")
     if not _ID.match(str(spec.get("id") or "")):
         h.append("id biçimi geçersiz")
@@ -136,8 +137,8 @@ def dogrula(spec: dict, kuru: bool = False) -> list[str]:
                     h.append(f"bölüm {i} cümle {j}: metinde {{ }} \\ olamaz")
                 kelime += len(c["ses"].split())
     alt = 30 if kuru else 200
-    if not (alt <= kelime <= 560):
-        h.append(f"toplam kelime {kelime}, beklenen {alt}–560")
+    if not (alt <= kelime <= 1200):
+        h.append(f"toplam kelime {kelime}, beklenen {alt}–1200")
     if bolumler and isinstance(bolumler[0], dict) and bolumler[0].get("rol") != "kanca":
         h.append("ilk bölüm kanca olmalı")
     return h

@@ -65,9 +65,9 @@ def k_render(a, kuru: bool = False) -> int:
 def k_denetle(a) -> int:
     from .qa import denetle
     p = ayar()["kuru" if a.kuru else "tam"]
-    bant = None if a.kuru else tuple(ayar().get("sure_bandi_sn", [140, 175]))
+    bant = None if a.kuru else tuple(ayar().get("sure_bandi_sn", [240, 450]))
     h = denetle(Path(a.cikti) / "video.mp4", genislik=p["genislik"], yukseklik=p["yukseklik"], bant=bant,
-                lufs=float(ayar().get("loudness_lufs", -14)))
+                lufs=float(ayar().get("loudness_lufs", -14)), tavan=float(ayar().get("sure_tavan_sn", 540)))
     if h:
         log("Denetim başarısız: " + "; ".join(h))
         return 4
@@ -92,7 +92,8 @@ def k_yukle(a) -> int:
     cikti = Path(a.cikti)
     meta = oku_json(cikti / "meta.json", {})
     yt = YouTube()
-    vid = yt.yukle_private(cikti / "video.mp4", spec["baslik"], meta.get("aciklama") or "", spec.get("etiketler") or [])
+    vid = yt.yukle_private(cikti / "video.mp4", spec["baslik"], meta.get("aciklama") or "",
+                           spec.get("etiketler") or [], dil=spec.get("dil", "tr"))
     eklenen = 0
     for pl in spec.get("playlistler") or []:
         try:

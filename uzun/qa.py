@@ -20,7 +20,15 @@ def olc(yol: Path) -> dict:
             "ses": a, "lufs": float(m[-1]) if m else None}
 
 
-def denetle(yol: Path, *, genislik: int, yukseklik: int, bant: tuple[float, float] | None, lufs: float = -14) -> list[str]:
+def denetle(
+    yol: Path,
+    *,
+    genislik: int,
+    yukseklik: int,
+    bant: tuple[float, float] | None,
+    lufs: float = -14,
+    tavan: float = 540.0,
+) -> list[str]:
     o = olc(yol)
     h = []
     if (o["genislik"], o["yukseklik"]) != (genislik, yukseklik):
@@ -28,11 +36,11 @@ def denetle(yol: Path, *, genislik: int, yukseklik: int, bant: tuple[float, floa
     if o["genislik"] and o["yukseklik"] and o["genislik"] <= o["yukseklik"]:
         h.append("yatay değil (Shorts sayılabilir)")
     if bant:
-        alt = min(float(bant[0]), 130.0)
-        if not (alt <= o["sure"] <= bant[1]):
-            h.append(f"süre {o['sure']:.1f} sn bant dışı {(alt, bant[1])}")
-    if o["sure"] >= 179:
-        h.append("süre 3 dk sınırına çok yakın")
+        alt, ust = float(bant[0]), float(bant[1])
+        if not (alt <= o["sure"] <= ust):
+            h.append(f"süre {o['sure']:.1f} sn bant dışı {(alt, ust)}")
+    if o["sure"] > tavan:
+        h.append(f"süre {tavan:.0f} sn tavanını aşıyor")
     if not o["ses"]:
         h.append("ses akışı yok")
     if o["lufs"] is None or abs(o["lufs"] - lufs) > 2.5:
