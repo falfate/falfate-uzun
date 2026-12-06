@@ -75,6 +75,8 @@ def dogrula(spec: dict, kuru: bool = False) -> list[str]:
     if (spec.get("dil") or "tr") not in DILLER:
         h.append("dil yalnızca tr, en veya ko olabilir")
     _metin_ok(spec.get("baslik"), "baslik", h, 100)
+    if spec.get("kapak_metni") is not None:
+        _metin_ok(spec.get("kapak_metni"), "kapak_metni", h, 40)
     if "aciklama" in spec:
         _metin_ok(spec.get("aciklama"), "aciklama", h, 2500)
     if spec.get("kaynak_notu") is not None:
@@ -116,6 +118,22 @@ def dogrula(spec: dict, kuru: bool = False) -> list[str]:
         _metin_ok(b.get("ad"), f"bölüm {i} ad", h, 60)
         if b.get("rol", "govde") not in ROLLER:
             h.append(f"bölüm {i}: rol geçersiz")
+        if b.get("diyagram") is not None:
+            dg = b["diyagram"]
+            if not isinstance(dg, dict):
+                h.append(f"bölüm {i}: diyagram sözlük değil")
+            else:
+                tip = dg.get("tip")
+                if tip not in ("kontrast", "dongu"):
+                    h.append(f"bölüm {i}: diyagram tipi kontrast veya dongu olmalı")
+                _metin_ok(dg.get("baslik"), f"bölüm {i} diyagram baslik", h, 60)
+                ogeler = dg.get("ogeler")
+                beklenen = 2 if tip == "kontrast" else 3
+                if not isinstance(ogeler, list) or len(ogeler) != beklenen:
+                    h.append(f"bölüm {i}: diyagram ogeler {beklenen} adet olmalı")
+                else:
+                    for j, og in enumerate(ogeler):
+                        _metin_ok(og, f"bölüm {i} diyagram oge {j}", h, 60)
         ks = bolum_klipleri(b, m)
         if not ks or len(ks) > 8 or any(k not in m for k in ks):
             h.append(f"bölüm {i}: klip kimliği geçersiz")

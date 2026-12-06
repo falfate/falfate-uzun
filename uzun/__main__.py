@@ -94,6 +94,8 @@ def k_yukle(a) -> int:
     yt = YouTube()
     vid = yt.yukle_private(cikti / "video.mp4", spec["baslik"], meta.get("aciklama") or "",
                            spec.get("etiketler") or [], dil=spec.get("dil", "tr"))
+    kapak = cikti / "kapak.jpg"
+    kapak_ok = yt.kucuk_resim(vid, kapak) if kapak.exists() else False
     eklenen = 0
     for pl in spec.get("playlistler") or []:
         try:
@@ -101,7 +103,7 @@ def k_yukle(a) -> int:
             eklenen += 1
         except Exception as e:  # noqa: BLE001
             log(f"Oynatma listesine eklenemedi: {type(e).__name__}")
-    yaz_json(cikti / "sonuc.json", {"video_id": vid, "playlist": eklenen})
+    yaz_json(cikti / "sonuc.json", {"video_id": vid, "playlist": eklenen, "kapak": kapak_ok})
     log(f"Yükleme tamam: private, {eklenen} oynatma listesi")
     gh = os.environ.get("GITHUB_OUTPUT")
     if gh:

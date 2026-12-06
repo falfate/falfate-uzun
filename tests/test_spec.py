@@ -78,6 +78,25 @@ class SpecTest(unittest.TestCase):
         s_bad["dil"] = "de"
         self.assertTrue(any("dil" in x for x in sp.dogrula(s_bad)))
 
+    def test_kapak_metni_ve_diyagram(self):
+        s = copy.deepcopy(ORNEK)
+        s["kapak_metni"] = "ZAMANLAMA TERS"
+        s["bolumler"][1]["diyagram"] = {
+            "tip": "kontrast",
+            "baslik": "ATEŞ — TOPRAK",
+            "ogeler": ["Geç ısınan başlangıç", "Durmayan ivme"],
+        }
+        s["bolumler"][2]["diyagram"] = {
+            "tip": "dongu",
+            "baslik": "GECE 02:00 DÖNGÜSÜ",
+            "ogeler": ["Gündüz erteleme", "Gece netlik", "Sabah sıfırlanma"],
+        }
+        self.assertEqual(sp.dogrula(s), [])
+
+        s_bad = copy.deepcopy(s)
+        s_bad["bolumler"][1]["diyagram"]["ogeler"] = ["Tek öğe"]
+        self.assertTrue(any("diyagram" in x for x in sp.dogrula(s_bad)))
+
 
 if __name__ == "__main__":
     unittest.main()

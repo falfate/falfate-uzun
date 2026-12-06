@@ -119,7 +119,8 @@ class YouTube:
         try:
             http("POST", "https://www.googleapis.com/upload/youtube/v3/thumbnails/set", params={"videoId": video_id},
                  data=jpg.read_bytes(), headers={**self._h(), "Content-Type": "image/jpeg"}, timeout=120)
+            log("YouTube: kapak görseli yüklendi")
             return True
-        except HttpHata as e:
-            log(f"Küçük resim atlandı: {e}")
+        except Exception as e:  # noqa: BLE001 — fail-soft: yetki/hesap hatası yüklemeyi kırmaz
+            log(f"Uyarı: kapak görseli yüklenemedi ({type(e).__name__}: {str(e)[:120]})")
             return False

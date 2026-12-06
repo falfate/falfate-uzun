@@ -110,6 +110,176 @@ def _ses_izi(wavlar: list[Path], zam: list[dict], toplam: float, yol: Path) -> N
                     str(yol)], timeout=600)
 
 
+def _font_yukle(ad: str, boyut: int):
+    from PIL import ImageFont
+    yol = VARLIK / "fonts" / ad
+    if yol.exists():
+        return ImageFont.truetype(str(yol), max(10, int(boyut)))
+    return ImageFont.load_default()
+
+
+def _metin_sar(draw, metin: str, font, max_w: int) -> list[str]:
+    kelimeler = str(metin or "").split()
+    if not kelimeler:
+        return []
+    satirlar, mevcut = [], kelimeler[0]
+    for k in kelimeler[1:]:
+        aday = f"{mevcut} {k}"
+        if draw.textlength(aday, font=font) <= max_w:
+            mevcut = aday
+        else:
+            satirlar.append(mevcut)
+            mevcut = k
+    satirlar.append(mevcut)
+    return satirlar
+
+
+def _diyagram_png(diyagram: dict, w: int, h: int, yol: Path) -> Path:
+    """Bölüm ortası koyu yarı saydam, ince altın çerçeveli minimal diyagram kartı (PNG)."""
+    from PIL import Image, ImageDraw
+    card_w = max(240, round(w * 0.78))
+    card_h = max(90, round(h * 0.25))
+    img = Image.new("RGBA", (card_w, card_h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+
+    rad = max(8, round(h * 0.016))
+    bw = max(2, round(h * 0.0025))
+    pad_x = max(16, round(card_w * 0.035))
+    pad_y = max(10, round(card_h * 0.11))
+
+    # Koyu yarı saydam kart + ince altın çerçeve
+    draw.rounded_rectangle(
+        (bw, bw, card_w - bw - 1, card_h - bw - 1),
+        radius=rad,
+        fill=(12, 13, 18, 210),
+        outline=(217, 164, 65, 225),
+        width=bw,
+    )
+
+    # Üst başlık
+    baslik_f = _font_yukle("Cinzel-SemiBold.ttf", max(12, round(h * 0.025)))
+    baslik = str(diyagram.get("baslik") or "").strip()
+    bb = draw.textbbox((0, 0), baslik, font=baslik_f)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    draw.text(((card_w - tw) / 2, pad_y), baslik, font=baslik_f, fill=(232, 198, 119, 255))
+
+    # Kutu alanı
+    top_y = pad_y + th + max(8, round(card_h * 0.10))
+    bot_y = card_h - pad_y
+    ogeler = list(diyagram.get("ogeler") or [])
+    tip = str(diyagram.get("tip") or "kontrast")
+    n = max(1, len(ogeler))
+    gap = max(14, round(card_w * (0.045 if tip == "dongu" else 0.035)))
+    box_w = max(40, (card_w - 2 * pad_x - gap * (n - 1)) // n)
+    oge_f = _font_yukle("NotoSans-Bold.ttf", max(11, round(h * 0.024)))
+    sub_rad = max(6, round(rad * 0.65))
+
+    for i, oge in enumerate(ogeler):
+        x0 = pad_x + i * (box_w + gap)
+        x1 = x0 + box_w
+        draw.rounded_rectangle(
+            (x0, top_y, x1, bot_y),
+            radius=sub_rad,
+            fill=(24, 26, 36, 228),
+            outline=(217, 164, 65, 145),
+            width=max(1, bw - 1),
+        )
+        satirlar = _metin_sar(draw, str(oge), oge_f, max(20, box_w - max(12, round(box_w * 0.12))))
+        satir_h = max(12, round(h * 0.031))
+        tot_h = len(satirlar) * satir_h
+        cy = top_y + max(2, (bot_y - top_y - tot_h) / 2)
+        for s_line in satirlar:
+            sb = draw.textbbox((0, 0), s_line, font=oge_f)
+            sw = sb[2] - sb[0]
+            draw.text((x0 + (box_w - sw) / 2, cy), s_line, font=oge_f, fill=(245, 239, 230, 255))
+            cy += satir_h
+
+        # Kutular arası bağlayıcı
+        if i < n - 1:
+            mx = x1 + gap / 2
+            my = (top_y + bot_y) / 2
+            if tip == "dongu":
+                ax0, ax1 = x1 + max(4, gap * 0.2), x1 + gap - max(4, gap * 0.2)
+                draw.line((ax0, my, ax1 - 4, my), fill=(232, 198, 119, 235), width=max(2, bw))
+                ah = max(4, round(h * 0.009))
+                draw.polygon([(ax1, my), (ax1 - ah * 1.4, my - ah), (ax1 - ah * 1.4, my + ah)],
+                             fill=(232, 198, 119, 235))
+            else:
+                draw.line((mx, top_y + 8, mx, bot_y - 8), fill=(217, 164, 65, 160), width=max(1, bw - 1))
+
+    img.save(str(yol), "PNG")
+    return yol
+
+
+def _kapak_uret(spec: dict, video_yolu: Path, is_k: Path, cikti_yol: Path) -> Path:
+    """1280×720 koyu karbon + atmosferik kare + ince altın çerçeve + büyük yüksek kontrastlı kapak_metni."""
+    from PIL import Image, ImageDraw, ImageEnhance
+    W, H = 1280, 720
+    kare = is_k / "kapak_kare.png"
+    v_sure = max(0.5, sure(video_yolu))
+    an = min(3.0, v_sure * 0.25)
+    try:
+        calistir(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{an:.2f}", "-i", str(video_yolu),
+                  "-frames:v", "1", str(kare)], timeout=60)
+    except Exception:  # noqa: BLE001
+        pass
+
+    tuval = Image.new("RGB", (W, H), (11, 12, 16))
+    if kare.exists():
+        with Image.open(kare) as im:
+            im = im.convert("RGB")
+            oran = max(W / im.width, H / im.height)
+            im = im.resize((max(W, round(im.width * oran)), max(H, round(im.height * oran))), Image.Resampling.LANCZOS)
+            lx = (im.width - W) // 2
+            ty = (im.height - H) // 2
+            im = im.crop((lx, ty, lx + W, ty + H))
+            im = ImageEnhance.Brightness(im).enhance(0.45)
+            im = ImageEnhance.Contrast(im).enhance(1.12)
+            tuval.paste(im, (0, 0))
+
+    # Soldan sağa koyu gradyan (metin kontrastı için)
+    grad = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(grad)
+    for x in range(W):
+        ratio = x / W
+        alpha = int(215 * (1.0 - ratio * 0.65))
+        gdraw.line((x, 0, x, H), fill=(11, 12, 16, alpha))
+    tuval = Image.alpha_composite(tuval.convert("RGBA"), grad).convert("RGB")
+
+    draw = ImageDraw.Draw(tuval)
+    # İnce altın çerçeve
+    draw.rectangle((28, 28, W - 29, H - 29), outline=(217, 164, 65), width=3)
+
+    metin = str(spec.get("kapak_metni") or "").strip()
+    if not metin:
+        metin = " ".join(str(spec.get("baslik") or "FALFATE").split()[:3])
+    metin = metin.replace("i", "İ").replace("ı", "I").upper()
+
+    font_ad = "Cinzel-SemiBold.ttf" if all(ord(c) < 0x0370 for c in metin) else "NotoSans-Bold.ttf"
+    max_tw = W - 180
+    boyut = 112
+    font = _font_yukle(font_ad, boyut)
+    satirlar = _metin_sar(draw, metin, font, max_tw)
+    while (len(satirlar) > 2 or any(draw.textlength(s, font=font) > max_tw for s in satirlar)) and boyut > 56:
+        boyut -= 8
+        font = _font_yukle(font_ad, boyut)
+        satirlar = _metin_sar(draw, metin, font, max_tw)
+
+    satir_h = round(boyut * 1.22)
+    toplam_h = len(satirlar) * satir_h
+    y = (H - toplam_h) // 2 - 12
+    x_sol = 90
+    for s_line in satirlar:
+        draw.text((x_sol + 4, y + 4), s_line, font=font, fill=(5, 5, 8))
+        draw.text((x_sol, y), s_line, font=font, fill=(245, 239, 230))
+        y += satir_h
+
+    # Altın vurgu çizgisi
+    draw.rectangle((x_sol, y + 14, x_sol + 160, y + 19), fill=(232, 198, 119))
+    tuval.save(str(cikti_yol), "JPEG", quality=92, optimize=True)
+    return cikti_yol
+
+
 def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, is_parcacigi: int | None = None) -> dict:
     t0 = time.time()
     a = ayar()
@@ -182,7 +352,7 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
     sn_parca = time.time() - t
     log(f"Görüntü süre: {sn_parca:.1f} sn")
 
-    # 3) Altyazı + logo + müzik + loudnorm → son video
+    # 3) Altyazı + logo + diyagram kartları + müzik + loudnorm → son video
     t = time.time()
     fonts = is_k / "fonts"
     shutil.copytree(VARLIK / "fonts", fonts)
@@ -191,8 +361,34 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
     seviye = float(a.get("muzik_seviye", 0.55))
     lufs = float(a.get("loudness_lufs", -14))
     wm_w = max(40, round(w * 0.11))
-    f = (f"[1:v]scale={wm_w}:-1,format=rgba,colorchannelmixer=aa=0.8[wm];"
-         f"[0:v][wm]overlay=W-w-{round(w * 0.025)}:{round(h * 0.035)},ass=alt.ass:fontsdir=fonts,format=yuv420p[v];"
+
+    diyagram_girdiler: list[tuple[Path, float, float]] = []
+    for bi, b in enumerate(bolumler):
+        if b.get("diyagram"):
+            b_bas, b_bit = araliklar[bi]
+            b_sure = max(0.0, b_bit - b_bas)
+            goster = min(5.5, max(1.5, b_sure - 1.0))
+            orta = (b_bas + b_bit) / 2.0
+            d_bas = max(b_bas, orta - goster / 2.0)
+            d_bit = min(b_bit, d_bas + goster)
+            dg_yol = _diyagram_png(b["diyagram"], w, h, is_k / f"diyagram_{bi:02d}.png")
+            diyagram_girdiler.append((dg_yol, d_bas, d_bit))
+
+    v_zincir = [
+        f"[1:v]scale={wm_w}:-1,format=rgba,colorchannelmixer=aa=0.8[wm]",
+        f"[0:v][wm]overlay=W-w-{round(w * 0.025)}:{round(h * 0.035)}[v0]",
+    ]
+    son_v = "[v0]"
+    dg_y = round(h * 0.14)
+    for k_idx, (_, d_bas, d_bit) in enumerate(diyagram_girdiler):
+        in_idx = 4 + k_idx
+        yeni_v = f"[vd{k_idx}]"
+        v_zincir.append(
+            f"{son_v}[{in_idx}:v]overlay=(W-w)/2:{dg_y}:enable='between(t,{d_bas:.3f},{d_bit:.3f})'{yeni_v}"
+        )
+        son_v = yeni_v
+    v_zincir.append(f"{son_v}ass=alt.ass:fontsdir=fonts,format=yuv420p[v]")
+    f = (";".join(v_zincir) + ";"
          f"[2:a]asplit=2[sv][sk];"
          f"[3:a]atrim=0:{toplam:.3f},asetpts=PTS-STARTPTS,volume={seviye},afade=t=in:d=1.5,"
          f"afade=t=out:st={max(0.0, toplam - 2.5):.3f}:d=2.5[m];"
@@ -200,14 +396,19 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
          f"[sv][md]amix=inputs=2:duration=first:normalize=0,loudnorm=I={lufs}:TP=-1.5:LRA=11,"
          f"aformat=sample_rates=48000:channel_layouts=stereo[a]")
     son = cikti / "video.mp4"
-    calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", "taban.mp4",
-              "-i", str(VARLIK / "wordmark" / "muhur_lockup.png"), "-i", "anlatim.wav",
-              "-stream_loop", "-1", "-i", str(muz),
-              "-filter_complex", f, "-map", "[v]", "-map", "[a]", "-t", f"{toplam:.3f}",
-              "-c:v", "libx264", "-preset", prof["preset"], "-crf", str(prof["crf"]), "-r", str(fps),
-              "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(son.resolve())], cwd=is_k, timeout=3000)
+    cmd_son = ["ffmpeg", "-y", "-loglevel", "error", "-i", "taban.mp4",
+               "-i", str(VARLIK / "wordmark" / "muhur_lockup.png"), "-i", "anlatim.wav",
+               "-stream_loop", "-1", "-i", str(muz)]
+    for dg_yol, _, _ in diyagram_girdiler:
+        cmd_son += ["-i", str(dg_yol.resolve())]
+    cmd_son += ["-filter_complex", f, "-map", "[v]", "-map", "[a]", "-t", f"{toplam:.3f}",
+                "-c:v", "libx264", "-preset", prof["preset"], "-crf", str(prof["crf"]), "-r", str(fps),
+                "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(son.resolve())]
+    calistir(cmd_son, cwd=is_k, timeout=3000)
     sn_son = time.time() - t
-    log(f"Son kodlama: {sn_son:.1f} sn")
+    log(f"Son kodlama: {sn_son:.1f} sn ({len(diyagram_girdiler)} diyagram)")
+
+    kapak_yol = _kapak_uret(spec, son, is_k, cikti / "kapak.jpg")
 
     oniz = None
     if onizleme and not kuru:
@@ -226,6 +427,7 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
         "zaman": {"ses": round(sn_ses, 1), "parca": round(sn_parca, 1), "son": round(sn_son, 1),
                   "toplam": round(time.time() - t0, 1)},
         "parca_sayisi": parca_sayisi, "zemin": zemin_kip,
+        "diyagram_sayisi": len(diyagram_girdiler), "kapak": kapak_yol.name,
     }
     yaz_json(cikti / "meta.json", meta)
     if os.environ.get("UZUN_ARA_SIL", "1") == "1":
