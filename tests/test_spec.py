@@ -69,6 +69,15 @@ class SpecTest(unittest.TestCase):
         s["zemin_seti"] = "gizli"
         self.assertTrue(any("zemin_seti" in x for x in sp.dogrula(s)))
 
+    def test_cok_dilli_spec(self):
+        for dil in ("tr", "en", "ko"):
+            s = copy.deepcopy(ORNEK)
+            s["dil"] = dil
+            self.assertEqual(sp.dogrula(s), [], dil)
+        s_bad = copy.deepcopy(ORNEK)
+        s_bad["dil"] = "de"
+        self.assertTrue(any("dil" in x for x in sp.dogrula(s_bad)))
+
 
 if __name__ == "__main__":
     unittest.main()

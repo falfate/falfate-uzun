@@ -184,18 +184,25 @@ def zemin_havuzu(spec: dict | None = None, a: dict | None = None, sure_al=None,
     return havuz
 
 
-def _adaylar(havuz: list[dict], etiket: str, son_id: str | None, isaret: dict[str, int],
-             gun: date | None = None, sira: dict | None = None) -> dict:
-    """Tercih önekli klipler; tek klibe düşünce (veya önek boşsa) ortak / diğerlerine düşer. Aynı id peş peşe gelmez."""
-    tercih = [k for k in havuz if k["on_ek"] == etiket]
-    yedek = [k for k in havuz if k["on_ek"] == "ortak"]
-    if etiket == "ortak":
-        ham_bir = tercih or list(havuz)
-        ham_iki: list[dict] = [k for k in havuz if k not in ham_bir]
-    else:
-        ham_bir = tercih
-        ham_iki = yedek or [k for k in havuz if k["on_ek"] != etiket]
+def _adaylar(
+    havuz: list[dict],
+    etiket: str,
+    son_id: str | None,
+    isaret: dict[str, int],
+    gun: date | None = None,
+    sira: dict | None = None,
+    kullanilan: set[str] | None = None,
+) -> dict:
+    """Tüm havuzu tekrarsız kuyruk (shuffle queue) olarak kullanır.
+
+    21 klibin tamamı bitmeden hiçbir klip ikinci kez seçilmez; önce bölüm etiketine
+    uygun kullanılmamış klipler (tema önceliği), sonra kullanılmamış ortak klipler,
+    ardından havuzdaki kalan kullanılmamış klipler seçilir. Aynı id peş peşe gelmez.
+    """
     bellek = sira if sira is not None else {}
+    kull = kullanilan if kullanilan is not None else set()
+    if len(kull) >= len(havuz):
+        kull.clear()
 
     def hazir(hav: list[dict], anahtar: str) -> list[dict]:
         if not hav:
@@ -204,30 +211,53 @@ def _adaylar(havuz: list[dict], etiket: str, son_id: str | None, isaret: dict[st
             bellek[anahtar] = _gunluk_sira(hav, anahtar, gun)
         return bellek[anahtar]
 
-    birincil = hazir(ham_bir, f"p:{etiket}")
-    ikincil = hazir(ham_iki, f"y:{etiket}")
+    tercih = [k for k in havuz if k["on_ek"] == etiket]
+    ortak = [k for k in havuz if k["on_ek"] == "ortak"]
+    if etiket == "ortak":
+        gruplar = [
+            (hazir(ortak or list(havuz), "p:ortak"), "p:ortak"),
+            (hazir([k for k in havuz if k not in (ortak or havuz)], "y:ortak"), "y:ortak"),
+        ]
+    else:
+        gruplar = [
+            (hazir(tercih, f"p:{etiket}"), f"p:{etiket}"),
+            (hazir(ortak, "p:ortak"), "p:ortak"),
+            (hazir([k for k in havuz if k["on_ek"] not in (etiket, "ortak")], f"y:{etiket}"), f"y:{etiket}"),
+        ]
 
-    def sec(hav: list[dict], anahtar: str) -> dict | None:
+    def sec_kullanilmamis(hav: list[dict], anahtar: str) -> dict | None:
         if not hav:
             return None
         i = isaret.get(anahtar, 0) % len(hav)
         for j in range(len(hav)):
             k = hav[(i + j) % len(hav)]
-            if k["id"] != son_id:
+            if k["id"] not in kull and k["id"] != son_id:
                 isaret[anahtar] = (i + j + 1) % len(hav)
+                kull.add(k["id"])
                 return k
         return None
 
-    return (sec(birincil, f"p:{etiket}")
-            or sec(ikincil, f"y:{etiket}")
-            or sec([k for k in havuz if k["id"] != son_id], "diger")
-            or havuz[0])
+    for grp, anahtar in gruplar:
+        secilen = sec_kullanilmamis(grp, anahtar)
+        if secilen is not None:
+            return secilen
+
+    # Tüm havuzda yalnız son_id kaldıysa yeni tura geç (peş peşe tekrarı engelle)
+    if len(havuz) > 1:
+        kull.clear()
+        for grp, anahtar in gruplar:
+            secilen = sec_kullanilmamis(grp, anahtar)
+            if secilen is not None:
+                return secilen
+    k0 = havuz[0]
+    kull.add(k0["id"])
+    return k0
 
 
 def zemin_parcalari(bolumler: list[dict], araliklar: list[tuple[float, float]],
                     havuz: list[dict], capraz: float = VARSAYILAN_CAPRAZ,
                     gun: date | None = None) -> list[dict]:
-    """Tüm videoyu zemin klipleriyle doldurur.
+    """Tüm videoyu zemin klipleriyle doldurur (havuz bitmeden hiçbir klip tekrar etmez).
 
     Dönüş: [{id, yol, on_ek, bas, sure, capraz}] — `sure` klibin oynatma süresi (kaynak, döngü dahil);
     `capraz` bir sonraki klibe geçiş (son parçada 0). Benzersiz süre: sum(sure) - sum(capraz) = toplam.
@@ -245,6 +275,7 @@ def zemin_parcalari(bolumler: list[dict], araliklar: list[tuple[float, float]],
     son_id: str | None = None
     isaret: dict[str, int] = {}
     sira: dict[str, list[dict]] = {}
+    kullanilan: set[str] = set()
 
     def bolum_i(an: float) -> int:
         for i, (b, e) in enumerate(araliklar):
@@ -255,7 +286,7 @@ def zemin_parcalari(bolumler: list[dict], araliklar: list[tuple[float, float]],
     while t < hedef - 1e-6:
         i = bolum_i(t)
         etiket = bolum_etiket(bolumler[i] if i < len(bolumler) else {})
-        k = _adaylar(havuz, etiket, son_id, isaret, gun=gun, sira=sira)
+        k = _adaylar(havuz, etiket, son_id, isaret, gun=gun, sira=sira, kullanilan=kullanilan)
         kalan = hedef - t
         bolum_bit = float(araliklar[i][1])
         kalan_bolum = bolum_bit - t

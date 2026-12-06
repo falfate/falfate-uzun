@@ -64,10 +64,11 @@ class YouTube:
     def _h(self) -> dict:
         return {"Authorization": f"Bearer {self._token()}"}
 
-    def yukle_private(self, mp4: Path, baslik: str, aciklama: str, etiketler: list[str]) -> str:
+    def yukle_private(self, mp4: Path, baslik: str, aciklama: str, etiketler: list[str], dil: str = "tr") -> str:
+        d = str(dil or "tr").strip().lower()
         meta = {
             "snippet": {"title": baslik[:100], "description": aciklama[:4900], "tags": etiketler[:15],
-                        "categoryId": "27", "defaultLanguage": "tr", "defaultAudioLanguage": "tr"},
+                        "categoryId": "27", "defaultLanguage": d, "defaultAudioLanguage": d},
             "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True},
         }
         blob = mp4.read_bytes()

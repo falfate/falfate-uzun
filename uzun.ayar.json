@@ -7,8 +7,18 @@
   "loudness_lufs": -14,
   "muzik_seviye": 0.55,
   "klip_en_fazla_yavas": 1.5,
-  "bosluk": {"basla": 0.35, "cumle": 0.45, "bolum": 0.9, "son": 2.2},
-  "ses": {"motor": "yazgi", "anlatici": "male-01", "kanca_ses": "female-03", "kanca_hiz": 0.88, "yavas": 0.90,
-           "edge_anlatici": "tr-TR-AhmetNeural", "edge_kanca": "tr-TR-EmelNeural", "edge_hiz": "-12%"},
+  "bosluk": {"basla": 0.35, "cumle": 0.45, "bolum": 1.6, "son": 2.2},
+  "ses": {
+    "motor": "yazgi",
+    "anlatici": "male-01",
+    "yavas": 0.98,
+    "edge_anlatici": "tr-TR-AhmetNeural",
+    "edge_hiz": "-2%",
+    "diller": {
+      "tr": {"motor": "yazgi", "anlatici": "male-01", "yavas": 0.98, "edge_anlatici": "tr-TR-AhmetNeural", "edge_hiz": "-2%"},
+      "en": {"motor": "edge", "edge_anlatici": "en-US-AndrewNeural", "edge_hiz": "0%"},
+      "ko": {"motor": "edge", "edge_anlatici": "ko-KR-InJoonNeural", "edge_hiz": "-2%"}
+    }
+  },
   "uzun_bg": {"klasor": "klipler/uzun_bg", "capraz_sn": 0.6}
 }

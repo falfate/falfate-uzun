@@ -124,20 +124,19 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
         shutil.rmtree(is_k)
     (is_k / "parca").mkdir(parents=True)
     ses_k = cikti / "_ses_onbellek"
+    dil = str(spec.get("dil") or "tr").strip().lower()
     ses_cfg = {**a.get("ses", {}), **(spec.get("ses") or {})}
-    motor = ses_cfg.get("motor", "yazgi")
-    if os.environ.get("UZUN_TTS"):
-        motor = os.environ["UZUN_TTS"]
+    motor = os.environ.get("UZUN_TTS") or None
     bolumler = spec["bolumler"]
 
-    # 1) Ses
+    # 1) Ses (tüm bölümlerde tek erkek anlatıcı sesi)
     t = time.time()
     wavlar, sureler, motorlar = [], [], set()
     for b in bolumler:
         sl = []
         for c in b["cumleler"]:
-            wv, m = seslendir(c["ses"], motor=motor, ses_cfg=ses_cfg, kanca=b.get("rol") == "kanca", klasor=ses_k,
-                              izin_sessiz=kuru)
+            wv, m = seslendir(c["ses"], motor=motor, ses_cfg=ses_cfg, kanca=False, klasor=ses_k,
+                              izin_sessiz=kuru, dil=dil)
             motorlar.add(m)
             wavlar.append(wv)
             sl.append(sure(wv))
@@ -223,7 +222,7 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
     meta = {
         "id": spec["id"], "ornek": bool(spec.get("ornek")), "kuru": kuru, "genislik": w, "yukseklik": h,
         "sure": round(sure(son), 2), "planlanan_sure": toplam, "tts": sorted(motorlar),
-        "bolumler": yt_bolum, "aciklama": plan.aciklama_metni(spec, yt_bolum),
+        "bolumler": yt_bolum, "aciklama": plan.aciklama_metni(spec, yt_bolum, dil=dil),
         "zaman": {"ses": round(sn_ses, 1), "parca": round(sn_parca, 1), "son": round(sn_son, 1),
                   "toplam": round(time.time() - t0, 1)},
         "parca_sayisi": parca_sayisi, "zemin": zemin_kip,

@@ -121,7 +121,7 @@ class ZeminTest(unittest.TestCase):
                 p = zemin.zemin_klasor({"uzun_bg": {"klasor": d}})
                 self.assertEqual(p, Path(d))
                 rel = zemin.zemin_klasor({"uzun_bg": {"klasor": "klipler/uzun_bg"}})
-                self.assertTrue(str(rel).endswith("klipler/uzun_bg"))
+                self.assertTrue(rel.as_posix().endswith("klipler/uzun_bg"))
             self.assertEqual(zemin.capraz_sn({"uzun_bg": {"capraz_sn": 0.8}}), 0.8)
 
     def test_kisa_klip_392_ve_saman_yoksa_ortak(self):
@@ -221,7 +221,9 @@ class ZeminTest(unittest.TestCase):
             return p[-1]["on_ek"]
         self.assertEqual(etiket_t(1), "saju")
         self.assertEqual(etiket_t(60), "saman")
-        self.assertEqual(etiket_t(110), "ortak")
+        # 21 klibin tamamı bitmeden hiçbir klip ikinci kez seçilmez
+        ilk_tur = ids[:len(h)]
+        self.assertEqual(len(ilk_tur), len(set(ilk_tur)), f"ilk turda tekrar var: {ilk_tur}")
 
     def test_zemin_gun_spec(self):
         self.assertEqual(zemin.zemin_gun({"id": "2026-12-04_uzun_tr"}), date(2026, 12, 4))

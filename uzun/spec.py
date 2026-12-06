@@ -14,6 +14,7 @@ from .zemin import SETLER
 SURUM = 1
 TTL_SN = 3 * 24 * 3600  # 3 günden eski iş emri reddedilir (yeniden oynatmaya karşı)
 ROLLER = ("kanca", "govde", "kapanis")
+DILLER = ("tr", "en", "ko")
 _ID = re.compile(r"^[0-9A-Za-z_-]{1,40}$")
 _PLAYLIST = re.compile(r"^[A-Za-z0-9_-]{10,64}$")
 _URL_METIN = re.compile(r"(https?://|www\.|\b[a-z0-9-]+\.(com|net|org|io|dev|app)\b)", re.I)
@@ -70,8 +71,8 @@ def dogrula(spec: dict, kuru: bool = False) -> list[str]:
         h.append("surum desteklenmiyor")
     if not _ID.match(str(spec.get("id") or "")):
         h.append("id biçimi geçersiz")
-    if spec.get("dil") not in ("tr",):
-        h.append("dil yalnızca tr")
+    if (spec.get("dil") or "tr") not in DILLER:
+        h.append("dil yalnızca tr, en veya ko olabilir")
     _metin_ok(spec.get("baslik"), "baslik", h, 100)
     if "aciklama" in spec:
         _metin_ok(spec.get("aciklama"), "aciklama", h, 2500)

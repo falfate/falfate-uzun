@@ -14,13 +14,36 @@ from pathlib import Path
 from .ortak import calistir, log, sure
 
 TTS_SOYLEYIS = {"Falfate": "Falfeyt"}
+DIL_SESLERI: dict[str, dict] = {
+    "tr": {"motor": "yazgi", "anlatici": "male-01", "yavas": 0.98, "edge_anlatici": "tr-TR-AhmetNeural", "edge_hiz": "-2%"},
+    "en": {"motor": "edge", "edge_anlatici": "en-US-AndrewNeural", "edge_hiz": "0%"},
+    "ko": {"motor": "edge", "edge_anlatici": "ko-KR-InJoonNeural", "edge_hiz": "-2%"},
+}
 KIRP = ("silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03,"
         "areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.12,areverse")
 TOHUMLAR = (7, 11, 23)
 _MODELLER: dict = {}
 
 
-def tts_metni(metin: str) -> str:
+def dil_ses_cfg(ses_cfg: dict | None, dil: str = "tr") -> dict:
+    """Dil bazlı tek erkek anlatıcı ses ayarını çözer (kanca dahil tüm bölümler aynı ses)."""
+    d = str(dil or "tr").strip().lower()
+    if d not in DIL_SESLERI:
+        d = "tr"
+    out = dict(DIL_SESLERI[d])
+    if isinstance(ses_cfg, dict):
+        diller = ses_cfg.get("diller")
+        if isinstance(diller, dict) and isinstance(diller.get(d), dict):
+            out.update(diller[d])
+        for k in ("motor", "anlatici", "yavas", "edge_anlatici", "edge_hiz"):
+            if d == "tr" and ses_cfg.get(k) is not None and not (isinstance(diller, dict) and isinstance(diller.get(d), dict) and k in diller[d]):
+                out[k] = ses_cfg[k]
+    return out
+
+
+def tts_metni(metin: str, dil: str = "tr") -> str:
+    if str(dil or "tr").strip().lower() != "tr":
+        return metin
     for yazim, soyle in TTS_SOYLEYIS.items():
         metin = re.sub(rf"\b{re.escape(yazim)}\b", soyle, metin)
     return metin
@@ -92,26 +115,43 @@ def _sessiz(metin: str, yol: Path) -> None:
               "-af", "volume=0.02", "-ar", "48000", "-ac", "1", str(yol)])
 
 
-def seslendir(metin: str, *, motor: str, ses_cfg: dict, kanca: bool, klasor: Path, izin_sessiz: bool = False) -> tuple[Path, str]:
-    """Tek cümle → 48 kHz stereo WAV (önbellekli). Dönüş: (yol, kullanılan motor)."""
+def seslendir(
+    metin: str,
+    *,
+    motor: str | None = None,
+    ses_cfg: dict | None = None,
+    kanca: bool = False,
+    klasor: Path,
+    izin_sessiz: bool = False,
+    dil: str = "tr",
+) -> tuple[Path, str]:
+    """Tek cümle → 48 kHz stereo WAV (önbellekli). Tüm bölümlerde (kanca dahil) tek erkek anlatıcı sesi kullanılır."""
+    del kanca  # Açılışta kadın sese geçiş kaldırıldı; tüm video tek erkek sesle okunur.
     klasor.mkdir(parents=True, exist_ok=True)
-    girdi = tts_metni(metin)
-    sira = [motor] + [m for m in ("yazgi", "edge") if m != motor]
-    if izin_sessiz:
+    d = str(dil or "tr").strip().lower()
+    if d not in DIL_SESLERI:
+        d = "tr"
+    cfg = dil_ses_cfg(ses_cfg, d)
+    girdi = tts_metni(metin, d)
+    tercih = motor or str(cfg.get("motor") or ("yazgi" if d == "tr" else "edge"))
+    desteklenen = ("yazgi", "edge") if d == "tr" else ("edge",)
+    sira = ([tercih] if tercih in desteklenen or tercih == "sessiz" else []) + [m for m in desteklenen if m != tercih]
+    if izin_sessiz and "sessiz" not in sira:
         sira.append("sessiz")
     son_hata = None
     for m in sira:
         if m == "yazgi":
             if not yazgi_var():
                 continue
-            ses = ses_cfg.get("kanca_ses" if kanca else "anlatici") or "male-01"
-            tempo = float((ses_cfg.get("kanca_hiz") if kanca else ses_cfg.get("yavas")) or 0.9)
+            ses = str(cfg.get("anlatici") or "male-01")
+            tempo = float(cfg.get("yavas") or 0.98)
         elif m == "edge":
-            ses = ses_cfg.get("edge_kanca" if kanca else "edge_anlatici") or "tr-TR-AhmetNeural"
+            ses = str(cfg.get("edge_anlatici") or DIL_SESLERI[d]["edge_anlatici"])
             tempo = 1.0
         else:
             ses, tempo = "sessiz", 1.0
-        h = hashlib.sha1(f"{m}|{ses}|{tempo}|{ses_cfg.get('edge_hiz')}|{girdi}|u1".encode()).hexdigest()[:16]
+        edge_hiz = str(cfg.get("edge_hiz") if cfg.get("edge_hiz") is not None else DIL_SESLERI[d]["edge_hiz"])
+        h = hashlib.sha1(f"{d}|{m}|{ses}|{tempo}|{edge_hiz}|{girdi}|u2".encode()).hexdigest()[:16]
         wav = klasor / f"{h}.wav"
         if wav.exists() and wav.stat().st_size > 1000:
             return wav, m
@@ -120,7 +160,7 @@ def seslendir(metin: str, *, motor: str, ses_cfg: dict, kanca: bool, klasor: Pat
             if m == "yazgi":
                 _yazgi(girdi, ses, ham)
             elif m == "edge":
-                _edge(girdi, ses, str(ses_cfg.get("edge_hiz") or "-12%"), ham)
+                _edge(girdi, ses, edge_hiz, ham)
             else:
                 _sessiz(girdi, ham)
             af = KIRP if m != "sessiz" else "anull"

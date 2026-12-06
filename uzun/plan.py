@@ -24,11 +24,15 @@ def zaman_cizelgesi(bolumler: list[dict], sureler: list[list[float]], bosluk: di
 
 
 def bolum_araliklari(zam: list[dict], n_bolum: int, toplam: float) -> list[tuple[float, float]]:
-    """Her bölümün görüntü aralığı: ilk bölüm 0'dan başlar; bölüm i, ilk cümlesinden biraz önce başlar."""
+    """Her bölümün görüntü aralığı: ilk bölüm 0'dan başlar; bölüm i, bölüm arası başlık kartı başında açılır."""
     baslar = []
     for i in range(n_bolum):
         ilk = next(z for z in zam if z["bolum"] == i)
-        baslar.append(0.0 if i == 0 else max(0.0, ilk["bas"] - 0.45))
+        if i == 0:
+            baslar.append(0.0)
+        else:
+            onceki_bit = max(z["bit"] for z in zam if z["bolum"] == i - 1)
+            baslar.append(max(0.0, min(ilk["bas"] - 0.45, onceki_bit + 0.05)))
     out = []
     for i, b in enumerate(baslar):
         s = baslar[i + 1] if i + 1 < n_bolum else toplam
@@ -134,22 +138,31 @@ def bolum_listesi(bolumler: list[dict], araliklar: list[tuple[float, float]]) ->
     return out if len(out) >= 3 else []
 
 
-def aciklama_metni(spec: dict, bolumler_yt: list[dict]) -> str:
-    """Açıklama: giriş + bölümler + kaynaklar. ≤ 4900 karakter."""
+ACIKLAMA_ETIKETLER: dict[str, tuple[str, str, str]] = {
+    "tr": ("Bölümler", "Kaynaklar", "Ek okuma:"),
+    "en": ("Chapters", "Sources", "Further reading:"),
+    "ko": ("챕터", "참고", "더 읽기:"),
+}
+
+
+def aciklama_metni(spec: dict, bolumler_yt: list[dict], dil: str | None = None) -> str:
+    """Açıklama: giriş + yerelleştirilmiş bölümler + kaynaklar. ≤ 4900 karakter."""
+    d = str(dil or spec.get("dil") or "tr").strip().lower()
+    bolum_baslik, kaynak_baslik, ek_okuma = ACIKLAMA_ETIKETLER.get(d, ACIKLAMA_ETIKETLER["tr"])
     parca = []
     if spec.get("aciklama"):
         parca.append(spec["aciklama"].strip())
     if bolumler_yt:
-        parca.append("Bölümler\n" + "\n".join(f"{zaman_damgasi(b['bas'])} {b['ad']}" for b in bolumler_yt))
+        parca.append(f"{bolum_baslik}\n" + "\n".join(f"{zaman_damgasi(b['bas'])} {b['ad']}" for b in bolumler_yt))
     kaynak = []
     if spec.get("kaynak_notu"):
         kaynak.append(str(spec["kaynak_notu"]).strip())
     if spec.get("kaynaklar"):
         if kaynak:
-            kaynak.append("Ek okuma:")
+            kaynak.append(ek_okuma)
         kaynak += [f"• {k['ad']}: {k['url']}" for k in spec["kaynaklar"]]
     if kaynak:
-        parca.append("Kaynaklar\n" + "\n".join(kaynak))
+        parca.append(f"{kaynak_baslik}\n" + "\n".join(kaynak))
     if spec.get("not"):
         parca.append(str(spec["not"]).strip())
     return "\n\n".join(parca)[:4900]
