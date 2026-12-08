@@ -58,7 +58,7 @@ jobs:
         run: bash araclar/ffmpeg_kur.sh
 
       - name: Python paketleri
-        run: python -m pip install -q --disable-pip-version-check -r requirements.txt -r requirements-ses.txt
+        run: python -m pip install -q --disable-pip-version-check -r requirements.txt -r requirements-ses.txt && python -m pip install -q --disable-pip-version-check --upgrade edge-tts
 
       - name: Model önbelleği (yazgı-tts)
         id: hf

@@ -44,6 +44,11 @@ class HikayeSerisiTest(unittest.TestCase):
         modlar = {blk["mod"] for blk in tum_bloklar}
         self.assertTrue({"anlati", "gerilim", "ic_ses", "muhur", "soru"}.issubset(modlar))
 
+        self.assertEqual(
+            hsy.tts_metni_hazirla("Yorumlara ARAS, KAAN ya da MİRA yaz."),
+            "Yorumlara Aras, Kaan ya da Mira yaz.",
+        )
+
         saat_blk = next(blk for blk in tum_bloklar if "üçü on dört" in blk["metin"])
         self.assertEqual(saat_blk["mod"], "gerilim")
         self.assertEqual(saat_blk["pitch"], "-7Hz")
@@ -58,6 +63,10 @@ class HikayeSerisiTest(unittest.TestCase):
             wv, m = hsy.seslendir_blok(saat_blk, motor="sessiz", klasor=Path(tmp), izin_sessiz=True)
             self.assertTrue(wv.exists())
             self.assertEqual(m, "sessiz")
+
+    def test_workflow_edge_tts_kurulumu(self):
+        wf_yol = Path(__file__).resolve().parent.parent / ".github" / "workflows" / "hikaye_serisi.yml"
+        self.assertIn("edge-tts", wf_yol.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

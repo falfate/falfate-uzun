@@ -11,10 +11,11 @@ import hashlib
 import re
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from uzun.ortak import log
-from uzun.tts import seslendir as _yedek_seslendir
+from uzun.tts import KIRP, seslendir as _yedek_seslendir
 
 VARSAYILAN_SES = "tr-TR-AhmetNeural"
 
@@ -25,6 +26,19 @@ MODLAR: dict[str, dict[str, float | str]] = {
     "muhur": {"rate": "-18%", "pitch": "-8Hz", "on_es": 0.40, "arka_es": 1.05},
     "soru": {"rate": "-12%", "pitch": "-4Hz", "on_es": 0.35, "arka_es": 0.80},
 }
+
+
+def _tr_bas_harf_buyuk(eslesme: re.Match[str]) -> str:
+    kelime = eslesme.group(0)
+    ilk = kelime[0]
+    kalan = kelime[1:].replace("İ", "i").replace("I", "ı").lower()
+    return ilk + kalan
+
+
+def tts_metni_hazirla(metin: str) -> str:
+    """Altyazıyı bozmadan, TTS'in ARAS/KAAN/MİRA gibi kelimeleri harf harf kodlamasını önler."""
+    temiz = str(metin or "").strip()
+    return re.sub(r"\b[A-ZÇĞİÖŞÜ]{2,}\b", _tr_bas_harf_buyuk, temiz)
 
 
 def _cumlelere_ayir_temel(metin: str) -> list[str]:
@@ -113,7 +127,6 @@ def metni_bloklara_ayir(metin: str) -> list[dict]:
     """Metni nefes durakları ('...'), alıntı (':') ve ritim bloklarına böler."""
     bloklar: list[dict] = []
     for cumle in _cumlelere_ayir_temel(metin):
-        # 1) Cümle içi '...' nefes durağı
         if "..." in cumle and not cumle.endswith("..."):
             parcalar = [x.strip() for x in re.split(r"\.\.\.\s*", cumle) if x.strip()]
             if len(parcalar) >= 2:
@@ -131,7 +144,6 @@ def metni_bloklara_ayir(metin: str) -> list[dict]:
                     )
                 continue
 
-        # 2) Dramatik iki nokta (ör. 'Yazıtta yazanlar: ...', 'mırıldandı: ...')
         if ":" in cumle and not cumle.endswith(":"):
             sol, sag = cumle.split(":", 1)
             sol_t, sag_t = sol.strip(), sag.strip()
@@ -143,7 +155,6 @@ def metni_bloklara_ayir(metin: str) -> list[dict]:
                 )
                 continue
 
-        # 3) Çok seçenekli final sorusunu ritmik parçalara böl
         if cumle.endswith("?") and len(cumle) > 85 and ", " in cumle:
             secenekler = [x.strip() for x in cumle.split(", ") if x.strip()]
             if len(secenekler) >= 2:
@@ -226,11 +237,11 @@ def seslendir_blok(
     dil: str = "tr",
 ) -> tuple[Path, str]:
     """Tek dramatik bloğu edge-tts rate/pitch parametreleriyle 48kHz stereo WAV'a çevirir."""
-    metin = str(blok["metin"]).strip()
+    okunacak_metin = tts_metni_hazirla(str(blok["metin"]))
     tercih = (motor or "").strip().lower()
     if tercih in ("yazgi", "sessiz") or dil != "tr":
         return _yedek_seslendir(
-            metin,
+            okunacak_metin,
             motor=tercih or None,
             ses_cfg=ses_cfg or {},
             kanca=False,
@@ -240,48 +251,55 @@ def seslendir_blok(
         )
 
     klasor.mkdir(parents=True, exist_ok=True)
-    ses = str((ses_cfg or {}).get("edge_ses") or VARSAYILAN_SES).strip()
+    ses = str((ses_cfg or {}).get("edge_anlatici") or (ses_cfg or {}).get("edge_ses") or VARSAYILAN_SES).strip()
     rate = str(blok.get("rate") or "-8%")
     pitch = str(blok.get("pitch") or "-3Hz")
-    anahtar = hashlib.sha256(f"{ses}|{rate}|{pitch}|{metin}".encode("utf-8")).hexdigest()[:20]
+    anahtar = hashlib.sha256(f"{ses}|{rate}|{pitch}|{okunacak_metin}|v2".encode("utf-8")).hexdigest()[:20]
     hedef_wav = klasor / f"sin_{anahtar}.wav"
     if hedef_wav.exists() and hedef_wav.stat().st_size > 1000:
         return hedef_wav, "edge-sinematik"
 
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            ham_mp3 = Path(tmp) / "ham.mp3"
-            _calistir_async(_edge_kaydet(metin, ses, rate, pitch, ham_mp3))
-            subprocess.run(
-                [
-                    "ffmpeg",
-                    "-y",
-                    "-loglevel",
-                    "error",
-                    "-i",
-                    str(ham_mp3),
-                    "-af",
-                    "afade=t=in:d=0.012,aformat=sample_rates=48000:channel_layouts=stereo",
-                    "-ar",
-                    "48000",
-                    "-ac",
-                    "2",
-                    str(hedef_wav),
-                ],
-                check=True,
-                timeout=120,
-            )
-        if hedef_wav.exists() and hedef_wav.stat().st_size > 1000:
-            return hedef_wav, "edge-sinematik"
-    except Exception as exc:  # noqa: BLE001
-        log(f"Uyarı: sinematik edge-tts başarısız ({type(exc).__name__}), yedeğe geçiliyor.")
+    son_hata: BaseException | None = None
+    for deneme in range(4):
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                ham_mp3 = Path(tmp) / "ham.mp3"
+                _calistir_async(_edge_kaydet(okunacak_metin, ses, rate, pitch, ham_mp3))
+                af = f"{KIRP},afade=t=in:d=0.008,areverse,afade=t=in:d=0.015,areverse,aformat=sample_rates=48000:channel_layouts=stereo"
+                subprocess.run(
+                    [
+                        "ffmpeg",
+                        "-y",
+                        "-loglevel",
+                        "error",
+                        "-i",
+                        str(ham_mp3),
+                        "-af",
+                        af,
+                        "-ar",
+                        "48000",
+                        "-ac",
+                        "2",
+                        str(hedef_wav),
+                    ],
+                    check=True,
+                    timeout=120,
+                )
+            if hedef_wav.exists() and hedef_wav.stat().st_size > 1000:
+                return hedef_wav, "edge-sinematik"
+        except Exception as exc:  # noqa: BLE001
+            son_hata = exc
+            log(f"Sinematik edge-tts deneme {deneme + 1}/4 başarısız: {type(exc).__name__}: {exc}")
+            time.sleep(0.6 * (deneme + 1))
 
-    return _yedek_seslendir(
-        metin,
-        motor="edge" if not tercih else tercih,
-        ses_cfg=ses_cfg or {},
-        kanca=False,
-        klasor=klasor,
-        izin_sessiz=izin_sessiz,
-        dil=dil,
-    )
+    if izin_sessiz:
+        return _yedek_seslendir(
+            okunacak_metin,
+            motor="sessiz",
+            ses_cfg=ses_cfg or {},
+            kanca=False,
+            klasor=klasor,
+            izin_sessiz=True,
+            dil=dil,
+        )
+    raise RuntimeError(f"Sinematik edge-tts başarısız oldu: {type(son_hata).__name__}: {son_hata}")
