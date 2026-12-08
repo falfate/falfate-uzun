@@ -1,3 +1,16 @@
 {
-  "bolumler": {}
+  "bolumler": {
+    "bolum_01": {
+      "bolum_id": "bolum_01",
+      "video_id": "6gqdpl0IXlI",
+      "url": "https://youtu.be/6gqdpl0IXlI",
+      "playlist_id": "PLPsEB-KfACI4",
+      "playlist_eklendi": true,
+      "kapak_yuklendi": true,
+      "eski_silindi": true,
+      "publish_at": "2026-12-08T13:00:00Z",
+      "durum": "zamanlandi",
+      "guncellendi": "2026-12-08T10:35:51+03:00"
+    }
+  }
 }
