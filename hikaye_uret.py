@@ -19,10 +19,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from hikaye_ses_yonetmeni import sahne_bloklari, seslendir_blok
 from uzun import plan as uzun_plan
 from uzun.ortak import KOK, VARLIK, ayar, calistir, http, log, oku_json, sure, yaz_json
 from uzun.tg import Telegram
-from uzun.tts import seslendir
 from uzun.yt import API as YT_API, YouTube, publish_at_coz, video_id_gecerli
 
 BOLUMLER_DIR = KOK / "hikaye_bolumler"
@@ -77,7 +77,6 @@ def cumlelere_ayir(metin: str) -> list[str]:
     temiz = re.sub(r"\s+", " ", str(metin or "")).strip()
     if not temiz:
         return []
-    # '...' içindeki cümle içi durakları koru; cümle sonu noktalama (. ? ! ...) sonrası büyük harf başlangıcında böl
     parcalar = re.split(r"(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ\"«])", temiz)
     out: list[str] = []
     for p in parcalar:
@@ -160,7 +159,6 @@ def _ken_burns_klip(gorsel: Path, sure_sn: float, hareket: str, w: int, h: int, 
                     preset: str, crf: int, yol: Path) -> None:
     """Tek 16:9 görselden sinematik yumuşak Ken Burns hareketli video klip üretir."""
     kare = max(fps, int(round(sure_sn * fps)))
-    # Yumuşak zoom/pan ifadeleri (1.25x yüksek çözünürlük sonrası zoompan)
     up_w = round(w * 1.25) // 2 * 2
     up_h = round(h * 1.25) // 2 * 2
     if hareket == "zoom_out":
@@ -175,7 +173,7 @@ def _ken_burns_klip(gorsel: Path, sure_sn: float, hareket: str, w: int, h: int, 
         z_expr = "1.10"
         x_expr = f"(iw-iw/zoom)*(1-on/{kare})"
         y_expr = "ih/2-(ih/zoom/2)"
-    else:  # zoom_in
+    else:
         z_expr = f"min(1.12,1.0+0.12*on/{kare})"
         x_expr = "iw/2-(iw/zoom/2)"
         y_expr = "ih/2-(ih/zoom/2)"
@@ -302,7 +300,6 @@ def _kapak_uret(bolum: dict, arka_gorsel: Path | None, video_yolu: Path, is_k: P
             im = ImageEnhance.Contrast(im).enhance(1.14)
             tuval.paste(im, (0, 0))
 
-    # Soldan sağa koyu gradyan
     grad = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gdraw = ImageDraw.Draw(grad)
     for x in range(W):
@@ -385,28 +382,45 @@ def render_bolum(bolum_yolu: Path, cikti: Path, *, kuru: bool = False, motor: st
     araliklar: list[tuple[float, float]] = []
     motorlar: set[str] = set()
 
-    # 1) Seslendirme (tek erkek anlatıcı sesi)
+    # 1) Sinematik seslendirme (dramatik modlar, nefes durakları, dinamik perde/hız)
     t_ses = time.time()
     cur = BASLA_BOSLUK_SN
     for si, s in enumerate(sahneler):
         sahne_bas = 0.0 if si == 0 else cur
-        # Sahne kartının nefes alması için kısa giriş payı
         cur = sahne_bas + (1.4 if si == 0 else 1.5)
-        cumleler = cumlelere_ayir(s["metin"])
-        for ci, c_metin in enumerate(cumleler):
-            wv, m = seslendir(c_metin, motor=tercih_motor, ses_cfg=ses_cfg, kanca=False,
-                              klasor=ses_k, izin_sessiz=kuru, dil=dil)
+        bloklar = sahne_bloklari(s)
+        son_arka_es = CUMLE_BOSLUK_SN
+        for ci, blok in enumerate(bloklar):
+            wv, m = seslendir_blok(
+                blok,
+                motor=tercih_motor,
+                ses_cfg=ses_cfg,
+                klasor=ses_k,
+                izin_sessiz=kuru,
+                dil=dil,
+            )
             motorlar.add(m)
             d = sure(wv)
-            zam.append({"sahne": si, "cumle": ci, "metin": c_metin, "bas": round(cur, 3), "bit": round(cur + d, 3)})
+            bas = cur + float(blok["on_es"])
+            bit = bas + d
+            zam.append({
+                "sahne": si,
+                "cumle": ci,
+                "metin": blok["metin"],
+                "mod": blok["mod"],
+                "bas": round(bas, 3),
+                "bit": round(bit, 3),
+            })
             wavlar.append(wv)
-            cur += d + CUMLE_BOSLUK_SN
-        sahne_bit = cur + (SON_BOSLUK_SN if si == len(sahneler) - 1 else SAHNE_BOSLUK_SN - CUMLE_BOSLUK_SN)
+            son_arka_es = float(blok["arka_es"])
+            cur = bit + son_arka_es
+        ek_bosluk = SON_BOSLUK_SN if si == len(sahneler) - 1 else max(0.9, SAHNE_BOSLUK_SN - son_arka_es)
+        sahne_bit = cur + ek_bosluk
         araliklar.append((round(sahne_bas, 3), round(sahne_bit, 3)))
         cur = sahne_bit
 
     toplam = round(araliklar[-1][1], 3)
-    log(f"Hikâye TTS: {len(wavlar)} cümle, motor {sorted(motorlar)}, {toplam:.1f} sn ({time.time() - t_ses:.1f} sn)")
+    log(f"Hikâye TTS: {len(wavlar)} blok, motor {sorted(motorlar)}, {toplam:.1f} sn ({time.time() - t_ses:.1f} sn)")
     if not kuru and "sessiz" in motorlar:
         raise RuntimeError("Tam kipte sessiz ses kullanılamaz")
     _ses_izi(wavlar, zam, toplam, is_k / "anlatim.wav")
@@ -626,7 +640,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--kuru", action="store_true", help="640x360 hızlı kuru render")
     p.add_argument("--yukle", action="store_true", help="YouTube'a yükle, playlist'e ekle ve zamanla")
     p.add_argument("--sil-video-id", default="", help="Yükleme öncesi silinecek eski taslak YouTube video ID")
-    p.add_argument("--motor", choices=["yazgi", "edge", "sessiz"], default=None)
+    p.add_argument("--motor", choices=["sinematik", "yazgi", "edge", "sessiz"], default=None)
     p.add_argument("--secret", help="YouTube client_secret JSON dosya yolu")
     p.add_argument("--token", help="YouTube token JSON dosya yolu")
     a = p.parse_args(argv)
