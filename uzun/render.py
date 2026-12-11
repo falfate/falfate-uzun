@@ -233,8 +233,8 @@ def _kapak_uret(spec: dict, video_yolu: Path, is_k: Path, cikti_yol: Path) -> Pa
             lx = (im.width - W) // 2
             ty = (im.height - H) // 2
             im = im.crop((lx, ty, lx + W, ty + H))
-            im = ImageEnhance.Brightness(im).enhance(0.45)
-            im = ImageEnhance.Contrast(im).enhance(1.12)
+            im = ImageEnhance.Brightness(im).enhance(0.62)
+            im = ImageEnhance.Contrast(im).enhance(1.22)
             tuval.paste(im, (0, 0))
 
     # Soldan sağa koyu gradyan (metin kontrastı için)
@@ -269,9 +269,14 @@ def _kapak_uret(spec: dict, video_yolu: Path, is_k: Path, cikti_yol: Path) -> Pa
     toplam_h = len(satirlar) * satir_h
     y = (H - toplam_h) // 2 - 12
     x_sol = 90
-    for s_line in satirlar:
-        draw.text((x_sol + 4, y + 4), s_line, font=font, fill=(5, 5, 8))
-        draw.text((x_sol, y), s_line, font=font, fill=(245, 239, 230))
+    # ?st ni? rozeti
+    rozet_font = _font_yukle("NotoSans-Bold.ttf", 26)
+    draw.text((x_sol, y - 54), "FALFATE ? SAJU & 5 ELEMENT", font=rozet_font, fill=(232, 198, 119))
+
+    for idx_s, s_line in enumerate(satirlar):
+        renk = (232, 198, 119) if (len(satirlar) > 1 and idx_s == len(satirlar) - 1) else (250, 246, 238)
+        draw.text((x_sol + 5, y + 5), s_line, font=font, fill=(5, 5, 8))
+        draw.text((x_sol, y), s_line, font=font, fill=renk, stroke_width=3, stroke_fill=(10, 10, 14))
         y += satir_h
 
     # Altın vurgu çizgisi

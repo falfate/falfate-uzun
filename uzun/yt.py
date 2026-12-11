@@ -68,8 +68,8 @@ class YouTube:
         d = str(dil or "tr").strip().lower()
         meta = {
             "snippet": {"title": baslik[:100], "description": aciklama[:4900], "tags": etiketler[:15],
-                        "categoryId": "27", "defaultLanguage": d, "defaultAudioLanguage": d},
-            "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True},
+                        "categoryId": "22", "defaultLanguage": d, "defaultAudioLanguage": d},
+            "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False},
         }
         blob = mp4.read_bytes()
         _, hdr = http("POST", "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
