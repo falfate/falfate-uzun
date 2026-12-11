@@ -92,16 +92,30 @@ def _yazgi(metin: str, ses: str, yol: Path) -> None:
         w.writeframes((a * 32767).astype("<i2").tobytes())
 
 
-async def _edge_async(metin: str, ses: str, hiz: str, yol: Path) -> None:
+def _ton_profili(metin: str, *, kanca: bool = False, rol: str = "") -> tuple[float, str, str, float]:
+    """Metin ve role gore (yazgi_tempo_carpani, edge_hiz, edge_perde, son_es_sn) dondurur."""
+    s = (metin or "").strip()
+    r = (rol or "").strip().lower()
+    kelime = len(s.split())
+    if kanca or r == "kanca":
+        return (1.03, "+3%", "+1Hz", 0.22)
+    if s.endswith("?"):
+        return (0.99, "0%", "+2Hz", 0.45)
+    if r == "kapanis" or kelime <= 8 or ":" in s or ";" in s:
+        return (0.94, "-6%", "-2Hz", 0.38)
+    return (0.98, "-2%", "0Hz", 0.24)
+
+
+async def _edge_async(metin: str, ses: str, hiz: str, yol: Path, perde: str = "+0Hz") -> None:
     import edge_tts
-    await edge_tts.Communicate(metin, ses, rate=hiz).save(str(yol))
+    await edge_tts.Communicate(metin, ses, rate=hiz, pitch=perde).save(str(yol))
 
 
-def _edge(metin: str, ses: str, hiz: str, yol: Path) -> None:
+def _edge(metin: str, ses: str, hiz: str, yol: Path, perde: str = "+0Hz") -> None:
     hata = None
     for _ in range(3):
         try:
-            asyncio.run(_edge_async(metin, ses, hiz, yol))
+            asyncio.run(_edge_async(metin, ses, hiz, yol, perde))
             return
         except Exception as e:  # noqa: BLE001 — ağ hatası: tekrar dene
             hata = e
@@ -121,12 +135,13 @@ def seslendir(
     motor: str | None = None,
     ses_cfg: dict | None = None,
     kanca: bool = False,
+    rol: str = "",
     klasor: Path,
     izin_sessiz: bool = False,
     dil: str = "tr",
 ) -> tuple[Path, str]:
     """Tek cümle → 48 kHz stereo WAV (önbellekli). Tüm bölümlerde (kanca dahil) tek erkek anlatıcı sesi kullanılır."""
-    del kanca  # Açılışta kadın sese geçiş kaldırıldı; tüm video tek erkek sesle okunur.
+    tempo_carpan, ton_hiz, ton_perde, son_es = _ton_profili(metin, kanca=kanca, rol=rol)
     klasor.mkdir(parents=True, exist_ok=True)
     d = str(dil or "tr").strip().lower()
     if d not in DIL_SESLERI:
@@ -144,14 +159,14 @@ def seslendir(
             if not yazgi_var():
                 continue
             ses = str(cfg.get("anlatici") or "male-01")
-            tempo = float(cfg.get("yavas") or 0.98)
+            tempo = round(float(cfg.get("yavas") or 0.98) * tempo_carpan, 3)
         elif m == "edge":
             ses = str(cfg.get("edge_anlatici") or DIL_SESLERI[d]["edge_anlatici"])
             tempo = 1.0
         else:
             ses, tempo = "sessiz", 1.0
-        edge_hiz = str(cfg.get("edge_hiz") if cfg.get("edge_hiz") is not None else DIL_SESLERI[d]["edge_hiz"])
-        h = hashlib.sha1(f"{d}|{m}|{ses}|{tempo}|{edge_hiz}|{girdi}|u2".encode()).hexdigest()[:16]
+        edge_hiz = ton_hiz
+        h = hashlib.sha1(f"{d}|{m}|{ses}|{tempo}|{edge_hiz}|{ton_perde}|{son_es}|{girdi}|u3".encode()).hexdigest()[:16]
         wav = klasor / f"{h}.wav"
         if wav.exists() and wav.stat().st_size > 1000:
             return wav, m
@@ -160,13 +175,15 @@ def seslendir(
             if m == "yazgi":
                 _yazgi(girdi, ses, ham)
             elif m == "edge":
-                _edge(girdi, ses, edge_hiz, ham)
+                _edge(girdi, ses, edge_hiz, ham, ton_perde)
             else:
                 _sessiz(girdi, ham)
             af = KIRP if m != "sessiz" else "anull"
-            if m == "yazgi" and tempo < 0.999:
-                af += f",atempo={max(0.5, tempo):.3f}"
+            if m == "yazgi" and abs(tempo - 1.0) > 0.005:
+                af += f",atempo={min(1.25, max(0.75, tempo)):.3f}"
             af += ",afade=t=in:d=0.005,areverse,afade=t=in:d=0.015,areverse"
+            if m != "sessiz" and son_es > 0:
+                af += f",apad=pad_dur={son_es:.2f}"
             gecici = wav.with_name(wav.stem + ".tmp.wav")
             calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", str(ham), "-af", af, "-ar", "48000", "-ac", "2",
                       str(gecici)], timeout=300)

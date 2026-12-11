@@ -310,7 +310,7 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
     for b in bolumler:
         sl = []
         for c in b["cumleler"]:
-            wv, m = seslendir(c["ses"], motor=motor, ses_cfg=ses_cfg, kanca=False, klasor=ses_k,
+            wv, m = seslendir(c["ses"], motor=motor, ses_cfg=ses_cfg, kanca=(b.get("rol") == "kanca"), rol=str(b.get("rol") or ""), klasor=ses_k,
                               izin_sessiz=kuru, dil=dil)
             motorlar.add(m)
             wavlar.append(wv)
