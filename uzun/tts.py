@@ -100,18 +100,26 @@ def _yazgi(metin: str, ses: str, yol: Path) -> None:
         w.writeframes((a * 32767).astype("<i2").tobytes())
 
 
-def _ton_profili(metin: str, *, kanca: bool = False, rol: str = "") -> tuple[float, str, str, float]:
-    """Shorts TR sakin ritmine uyumlu (yazgi_tempo_carpani, edge_hiz, edge_perde, son_es_sn) dondurur."""
+def _hiz_uygula(taban: str, fark: int) -> str:
+    """Dil taban hizina (orn. '-6%') rol farkini (orn. +2/-2) ekleyip edge-tts biciminde dondurur."""
+    m = re.search(r"[+-]?\d+", str(taban or "0"))
+    baz = int(m.group(0)) if m else 0
+    son = max(-25, min(25, baz + fark))
+    return f"{son:+d}%"
+
+
+def _ton_profili(metin: str, *, kanca: bool = False, rol: str = "") -> tuple[float, int, str, float]:
+    """Shorts TR sakin ritmine uyumlu (yazgi_tempo_carpani, edge_hiz_fark, edge_perde, son_es_sn) dondurur."""
     s = (metin or "").strip()
     r = (rol or "").strip().lower()
     kelime = len(s.split())
     if kanca or r == "kanca":
-        return (1.00, "-10%", "+0Hz", 0.35)
+        return (1.00, 2, "+0Hz", 0.35)
     if s.endswith("?"):
-        return (0.99, "-11%", "+1Hz", 0.48)
+        return (0.99, 1, "+1Hz", 0.48)
     if r == "kapanis" or kelime <= 8 or ":" in s or ";" in s:
-        return (0.96, "-14%", "-1Hz", 0.45)
-    return (1.00, "-12%", "+0Hz", 0.35)
+        return (0.96, -2, "-1Hz", 0.45)
+    return (1.00, 0, "+0Hz", 0.35)
 
 
 async def _edge_async(metin: str, ses: str, hiz: str, yol: Path, perde: str = "+0Hz") -> None:
@@ -149,7 +157,7 @@ def seslendir(
     dil: str = "tr",
 ) -> tuple[Path, str]:
     """Tek cümle → 48 kHz stereo WAV (önbellekli). Tüm bölümlerde (kanca dahil) tek erkek anlatıcı sesi kullanılır."""
-    tempo_carpan, ton_hiz, ton_perde, son_es = _ton_profili(metin, kanca=kanca, rol=rol)
+    tempo_carpan, ton_hiz_fark, ton_perde, son_es = _ton_profili(metin, kanca=kanca, rol=rol)
     klasor.mkdir(parents=True, exist_ok=True)
     d = str(dil or "tr").strip().lower()
     if d not in DIL_SESLERI:
@@ -173,8 +181,8 @@ def seslendir(
             tempo = 1.0
         else:
             ses, tempo = "sessiz", 1.0
-        edge_hiz = ton_hiz
-        h = hashlib.sha1(f"{d}|{m}|{ses}|{tempo}|{edge_hiz}|{ton_perde}|{son_es}|{girdi}|u4".encode()).hexdigest()[:16]
+        edge_hiz = _hiz_uygula(str(cfg.get("edge_hiz") or DIL_SESLERI[d]["edge_hiz"]), ton_hiz_fark)
+        h = hashlib.sha1(f"{d}|{m}|{ses}|{tempo}|{edge_hiz}|{ton_perde}|{son_es}|{girdi}|u5".encode()).hexdigest()[:16]
         wav = klasor / f"{h}.wav"
         if wav.exists() and wav.stat().st_size > 1000:
             return wav, m
