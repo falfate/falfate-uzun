@@ -38,6 +38,7 @@ def _tr_bas_harf_buyuk(eslesme: re.Match[str]) -> str:
 def tts_metni_hazirla(metin: str) -> str:
     """Altyazıyı bozmadan, TTS'in ARAS/KAAN/MİRA gibi kelimeleri harf harf kodlamasını önler."""
     temiz = str(metin or "").strip()
+    temiz = re.sub(r"\b03:14\b", "üç on dört", temiz)
     return re.sub(r"\b[A-ZÇĞİÖŞÜ]{2,}\b", _tr_bas_harf_buyuk, temiz)
 
 
