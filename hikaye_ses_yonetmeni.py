@@ -20,11 +20,11 @@ from uzun.tts import KIRP, seslendir as _yedek_seslendir
 VARSAYILAN_SES = "tr-TR-AhmetNeural"
 
 MODLAR: dict[str, dict[str, float | str]] = {
-    "anlati": {"rate": "-8%", "pitch": "-3Hz", "on_es": 0.05, "arka_es": 0.48},
-    "gerilim": {"rate": "-17%", "pitch": "-7Hz", "on_es": 0.40, "arka_es": 0.92},
-    "ic_ses": {"rate": "-15%", "pitch": "-6Hz", "on_es": 0.35, "arka_es": 0.65},
-    "muhur": {"rate": "-18%", "pitch": "-8Hz", "on_es": 0.40, "arka_es": 1.05},
-    "soru": {"rate": "-12%", "pitch": "-4Hz", "on_es": 0.35, "arka_es": 0.80},
+    "anlati": {"rate": "-2%", "pitch": "0Hz", "on_es": 0.0, "arka_es": 0.25},
+    "gerilim": {"rate": "-5%", "pitch": "-1Hz", "on_es": 0.12, "arka_es": 0.42},
+    "ic_ses": {"rate": "-4%", "pitch": "-1Hz", "on_es": 0.10, "arka_es": 0.35},
+    "muhur": {"rate": "-5%", "pitch": "-1Hz", "on_es": 0.15, "arka_es": 0.50},
+    "soru": {"rate": "-3%", "pitch": "0Hz", "on_es": 0.10, "arka_es": 0.38},
 }
 
 

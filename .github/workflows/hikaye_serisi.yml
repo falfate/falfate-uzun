@@ -90,7 +90,7 @@ jobs:
           if [ -n "${{ inputs.sil_video_id }}" ]; then
             ARGS="$ARGS --sil-video-id ${{ inputs.sil_video_id }}"
           fi
-          python hikaye_uret.py $ARGS --cikti "$RUNNER_TEMP/hikaye"
+          python hikaye_uret.py $ARGS --motor yazgi --cikti "$RUNNER_TEMP/hikaye"
 
       - name: Bölüm durumunu kaydet
         run: |
