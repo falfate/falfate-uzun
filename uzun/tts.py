@@ -15,9 +15,9 @@ from .ortak import calistir, log, sure
 
 TTS_SOYLEYIS = {"Falfate": "Falfeyt"}
 DIL_SESLERI: dict[str, dict] = {
-    "tr": {"motor": "yazgi", "anlatici": "male-01", "yavas": 0.98, "edge_anlatici": "tr-TR-AhmetNeural", "edge_hiz": "-2%"},
-    "en": {"motor": "edge", "edge_anlatici": "en-US-AndrewNeural", "edge_hiz": "0%"},
-    "ko": {"motor": "edge", "edge_anlatici": "ko-KR-InJoonNeural", "edge_hiz": "-2%"},
+    "tr": {"motor": "yazgi", "anlatici": "male-01", "yavas": 0.90, "edge_anlatici": "tr-TR-AhmetNeural", "edge_hiz": "-12%"},
+    "en": {"motor": "edge", "edge_anlatici": "en-US-AndrewNeural", "edge_hiz": "-6%"},
+    "ko": {"motor": "edge", "edge_anlatici": "ko-KR-InJoonNeural", "edge_hiz": "-8%"},
 }
 KIRP = ("silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03,"
         "areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.12,areverse")
@@ -41,11 +41,19 @@ def dil_ses_cfg(ses_cfg: dict | None, dil: str = "tr") -> dict:
     return out
 
 
+_TR_BUYUK_KELIME_RE = re.compile(r"(?<![A-Za-z??????????])([A-Z????]{2,})(?![A-Za-z??????????])")
+
+
+def _tr_kucuk(metin: str) -> str:
+    return metin.replace("I", "?").replace("", "i").lower()
+
+
 def tts_metni(metin: str, dil: str = "tr") -> str:
     if str(dil or "tr").strip().lower() != "tr":
         return metin
     for yazim, soyle in TTS_SOYLEYIS.items():
         metin = re.sub(rf"\b{re.escape(yazim)}\b", soyle, metin)
+    metin = _TR_BUYUK_KELIME_RE.sub(lambda m: _tr_kucuk(m.group(1)), metin)
     return metin
 
 
@@ -93,17 +101,17 @@ def _yazgi(metin: str, ses: str, yol: Path) -> None:
 
 
 def _ton_profili(metin: str, *, kanca: bool = False, rol: str = "") -> tuple[float, str, str, float]:
-    """Metin ve role gore (yazgi_tempo_carpani, edge_hiz, edge_perde, son_es_sn) dondurur."""
+    """Shorts TR sakin ritmine uyumlu (yazgi_tempo_carpani, edge_hiz, edge_perde, son_es_sn) dondurur."""
     s = (metin or "").strip()
     r = (rol or "").strip().lower()
     kelime = len(s.split())
     if kanca or r == "kanca":
-        return (1.03, "+3%", "+1Hz", 0.22)
+        return (1.00, "-10%", "+0Hz", 0.35)
     if s.endswith("?"):
-        return (0.99, "0%", "+2Hz", 0.45)
+        return (0.99, "-11%", "+1Hz", 0.48)
     if r == "kapanis" or kelime <= 8 or ":" in s or ";" in s:
-        return (0.94, "-6%", "-2Hz", 0.38)
-    return (0.98, "-2%", "0Hz", 0.24)
+        return (0.96, "-14%", "-1Hz", 0.45)
+    return (1.00, "-12%", "+0Hz", 0.35)
 
 
 async def _edge_async(metin: str, ses: str, hiz: str, yol: Path, perde: str = "+0Hz") -> None:
@@ -166,7 +174,7 @@ def seslendir(
         else:
             ses, tempo = "sessiz", 1.0
         edge_hiz = ton_hiz
-        h = hashlib.sha1(f"{d}|{m}|{ses}|{tempo}|{edge_hiz}|{ton_perde}|{son_es}|{girdi}|u3".encode()).hexdigest()[:16]
+        h = hashlib.sha1(f"{d}|{m}|{ses}|{tempo}|{edge_hiz}|{ton_perde}|{son_es}|{girdi}|u4".encode()).hexdigest()[:16]
         wav = klasor / f"{h}.wav"
         if wav.exists() and wav.stat().st_size > 1000:
             return wav, m
