@@ -91,24 +91,32 @@ def k_yukle(a) -> int:
     spec = _spec(a.spec)
     cikti = Path(a.cikti)
     meta = oku_json(cikti / "meta.json", {})
-    yt = YouTube()
+    dil = str(spec.get("dil") or "tr").strip().lower()
+    yt = YouTube(dil=dil)
     vid = yt.yukle_private(cikti / "video.mp4", spec["baslik"], meta.get("aciklama") or "",
-                           spec.get("etiketler") or [], dil=spec.get("dil", "tr"))
+                           spec.get("etiketler") or [], dil=dil)
     kapak = cikti / "kapak.jpg"
     kapak_ok = yt.kucuk_resim(vid, kapak) if kapak.exists() else False
+    listeler = list(spec.get("playlistler") or [])
+    try:
+        kat_pl = yt.kanal_duzenle(spec.get("kategori") or "haftalik")
+        if kat_pl and kat_pl not in listeler:
+            listeler.insert(0, kat_pl)
+    except Exception as e:  # noqa: BLE001
+        log(f"Kanal listeleri duzenlenemedi: {type(e).__name__}")
     eklenen = 0
-    for pl in spec.get("playlistler") or []:
+    for pl in listeler:
         try:
             yt.playlist_ekle(vid, pl)
             eklenen += 1
         except Exception as e:  # noqa: BLE001
             log(f"Oynatma listesine eklenemedi: {type(e).__name__}")
-    yaz_json(cikti / "sonuc.json", {"video_id": vid, "playlist": eklenen, "kapak": kapak_ok})
+    yaz_json(cikti / "sonuc.json", {"video_id": vid, "dil": dil, "id": spec["id"], "url": f"https://youtu.be/{vid}", "playlist": eklenen, "kapak": kapak_ok})
     log(f"Yükleme tamam: private, {eklenen} oynatma listesi")
     gh = os.environ.get("GITHUB_OUTPUT")
     if gh:
         with open(gh, "a", encoding="utf-8") as f:
-            f.write(f"video_id={vid}\n")
+            f.write(f"video_id={vid}\ndil={dil}\n")
     return 0
 
 
@@ -119,7 +127,7 @@ def k_bildir(a) -> int:
     meta = oku_json(cikti / "meta.json", {})
     vid = (oku_json(cikti / "sonuc.json", {}) or {}).get("video_id") or ""
     sure = int(meta.get("sure") or 0)
-    cap = (f"🎬 Uzun video hazır (YouTube'da PRIVATE)\n{spec['baslik']}\n"
+    cap = (f"🎬 [{str(spec.get('dil') or 'tr').strip().upper()}] Uzun video hazır (YouTube'da PRIVATE)\n{spec['baslik']}\n"
            f"Süre {sure // 60}:{sure % 60:02d} · {len(meta.get('bolumler') or [])} bölüm\n"
            f"https://youtu.be/{vid}\nOnaylarsan 19:30 TSİ'de herkese açılır.")
     tg = Telegram()
@@ -138,7 +146,7 @@ def k_yayin(a) -> int:
     if not video_id_gecerli(a.video_id):
         log("video kimliği geçersiz")
         return 2
-    yt = YouTube()
+    yt = YouTube(dil=getattr(a, "dil", "tr"))
     if a.eylem == "onayla":
         durum = yt.zamanla(a.video_id, publish_at_coz(a.publish_at))
         log(f"Yayın: {durum}")
@@ -176,6 +184,31 @@ def k_haber(a) -> int:
     return 0
 
 
+def k_kopru(a) -> int:
+    from . import kopru
+    dosya = Path(a.dosya)
+    if a.spec or a.cikti:
+        spec = _spec(a.spec) if a.spec else oku_json(Path(a.cikti) / "spec.json", {})
+        sonuc = oku_json(Path(a.cikti) / "sonuc.json", {}) if a.cikti else {}
+        vid = a.video_id or sonuc.get("video_id") or ""
+        dil = a.dil or spec.get("dil") or sonuc.get("dil") or "tr"
+        veri = kopru.kaydet(
+            dosya,
+            dil=dil,
+            video_id=vid,
+            pilot_id=spec.get("id") or sonuc.get("id") or vid,
+            baslik=spec.get("baslik") or "",
+            hafta=a.hafta or None,
+            yayin_zamani=a.yayin_zamani or "",
+        )
+        log(f"Kopru guncellendi: {veri['son_hafta']} ({dil})")
+    else:
+        veri = kopru.yukle(dosya)
+    if a.metin:
+        print(kopru.shorts_link_blogu(veri, hafta=a.hafta or None, ana_dil=a.ana_dil))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m uzun")
     s = p.add_subparsers(dest="komut", required=True)
@@ -195,14 +228,25 @@ def main(argv: list[str] | None = None) -> int:
     x = s.add_parser("yayin")
     x.add_argument("--eylem", choices=["onayla", "reddet"], required=True)
     x.add_argument("--video-id", required=True)
+    x.add_argument("--dil", choices=["tr", "en", "ko"], default="tr")
     x.add_argument("--publish-at", default="")
     x.add_argument("--playlistler", default="")
     x = s.add_parser("haber")
     x.add_argument("--kod", choices=sorted(HABER), required=True)
     x.add_argument("--video-id", default="")
+    x = s.add_parser("kopru")
+    x.add_argument("--dosya", default=str(KOK / "kopru" / "haftalik_uzunlar.json"))
+    x.add_argument("--hafta", default="")
+    x.add_argument("--spec", default="")
+    x.add_argument("--cikti", default="")
+    x.add_argument("--video-id", default="")
+    x.add_argument("--dil", default="")
+    x.add_argument("--yayin-zamani", default="")
+    x.add_argument("--ana-dil", choices=["tr", "en", "ko"], default="tr")
+    x.add_argument("--metin", action="store_true")
     a = p.parse_args(argv)
     f = {"kuru": k_kuru, "coz": k_coz, "render": k_render, "denetle": k_denetle, "yukle": k_yukle,
-         "bildir": k_bildir, "yayin": k_yayin, "haber": k_haber}[a.komut]
+         "bildir": k_bildir, "yayin": k_yayin, "haber": k_haber, "kopru": k_kopru}[a.komut]
     try:
         return f(a)
     except Exception as e:  # noqa: BLE001 — iz (traceback) yerel değişken/metin sızdırmasın

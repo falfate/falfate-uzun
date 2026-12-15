@@ -39,6 +39,20 @@ class YtTest(unittest.TestCase):
         self.assertEqual(st["publishAt"], "2026-12-04T16:30:00Z")
         self.assertEqual(cagri[2][2]["json_body"]["status"]["privacyStatus"], "public")
 
+    def test_kanal_dili_token(self):
+        env = {
+            "YOUTUBE_CLIENT_SECRET_JSON": json.dumps({"installed": {"client_id": "c", "client_secret": "s"}}),
+            "YOUTUBE_TOKEN_TR": json.dumps({"refresh_token": "r_tr"}),
+            "YOUTUBE_TOKEN_EN": json.dumps({"refresh_token": "r_en"}),
+            "YOUTUBE_TOKEN_KO": json.dumps({"refresh_token": "r_ko"}),
+        }
+        with mock.patch.dict(os.environ, env, clear=True):
+            self.assertEqual(yt.YouTube(dil="tr").rt, "r_tr")
+            self.assertEqual(yt.YouTube(dil="en").rt, "r_en")
+            self.assertEqual(yt.YouTube(dil="ko").rt, "r_ko")
+            with self.assertRaises(ValueError):
+                yt.YouTube(dil="de")
+
 
 class TgTest(unittest.TestCase):
     def test_klavye_64_bayt(self):

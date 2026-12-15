@@ -12,10 +12,11 @@ from .ortak import KLIP, oku_json
 from .zemin import SETLER
 
 SURUM = 1
-SURUMLER = (1, 2)
+SURUMLER = (1, 2, 3)
 TTL_SN = 3 * 24 * 3600  # 3 günden eski iş emri reddedilir (yeniden oynatmaya karşı)
 ROLLER = ("kanca", "govde", "kapanis")
 DILLER = ("tr", "en", "ko")
+KATEGORILER = ("haftalik", "aylik", "yillik")
 _ID = re.compile(r"^[0-9A-Za-z_-]{1,40}$")
 _PLAYLIST = re.compile(r"^[A-Za-z0-9_-]{10,64}$")
 _URL_METIN = re.compile(r"(https?://|www\.|\b[a-z0-9-]+\.(com|net|org|io|dev|app)\b)", re.I)
@@ -72,6 +73,8 @@ def dogrula(spec: dict, kuru: bool = False) -> list[str]:
         h.append("surum desteklenmiyor")
     if not _ID.match(str(spec.get("id") or "")):
         h.append("id biçimi geçersiz")
+    if spec.get("kategori") is not None and spec.get("kategori") not in KATEGORILER:
+        h.append("kategori yalnizca haftalik, aylik veya yillik olabilir")
     if (spec.get("dil") or "tr") not in DILLER:
         h.append("dil yalnızca tr, en veya ko olabilir")
     _metin_ok(spec.get("baslik"), "baslik", h, 100)
@@ -106,8 +109,8 @@ def dogrula(spec: dict, kuru: bool = False) -> list[str]:
             if not re.match(r"^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/[^\s<>\"]*)?$", u) or len(u) > 300:
                 h.append(f"kaynak {i}: url https olmalı")
     bolumler = spec.get("bolumler")
-    if not isinstance(bolumler, list) or not (3 <= len(bolumler) <= 10):
-        h.append("bolumler 3–10 olmalı")
+    if not isinstance(bolumler, list) or not (3 <= len(bolumler) <= 16):
+        h.append("bolumler 3–16 olmalı")
         return h
     m = klipler()
     kelime = 0
@@ -138,8 +141,8 @@ def dogrula(spec: dict, kuru: bool = False) -> list[str]:
         if not ks or len(ks) > 8 or any(k not in m for k in ks):
             h.append(f"bölüm {i}: klip kimliği geçersiz")
         cs = b.get("cumleler")
-        if not isinstance(cs, list) or not (1 <= len(cs) <= 12):
-            h.append(f"bölüm {i}: cümle sayısı 1–12")
+        if not isinstance(cs, list) or not (1 <= len(cs) <= 35):
+            h.append(f"bölüm {i}: cümle sayısı 1–80")
             continue
         for j, c in enumerate(cs):
             if not isinstance(c, dict):
@@ -155,8 +158,8 @@ def dogrula(spec: dict, kuru: bool = False) -> list[str]:
                     h.append(f"bölüm {i} cümle {j}: metinde {{ }} \\ olamaz")
                 kelime += len(c["ses"].split())
     alt = 30 if kuru else 200
-    if not (alt <= kelime <= 1200):
-        h.append(f"toplam kelime {kelime}, beklenen {alt}–1200")
+    if not (alt <= kelime <= 6500):
+        h.append(f"toplam kelime {kelime}, beklenen {alt}–6500")
     if bolumler and isinstance(bolumler[0], dict) and bolumler[0].get("rol") != "kanca":
         h.append("ilk bölüm kanca olmalı")
     return h

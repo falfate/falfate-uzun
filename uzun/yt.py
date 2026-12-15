@@ -39,14 +39,72 @@ def publish_at_coz(s: str | None, simdi: datetime | None = None) -> str | None:
     return t.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+DILLER_YT = ("tr", "en", "ko")
+
+KANAL_LISTELERI = {
+    "tr": {
+        "haftalik": (
+            "Haftalık Okuma | Tek Soru, 3 Farklı Gelenek (Astroloji · Saju · Şaman)",
+            "Her Pazar yeni haftalık okuma: Astroloji, Kore doğum haritası (Saju) ve Şaman 12 hayvanlı döngü bir arada.",
+        ),
+        "aylik": (
+            "Aylık Okuma | Ayın İklimi ve 3 On Günlük Pencere",
+            "Her ayın sonunda önümüzdeki ayın element geçişi, ilişki, kariyer ve aile sınırları okuması.",
+        ),
+        "yillik": (
+            "2027 Yıllık Büyük Okuma | Kariyer, İlişki ve 4 Çeyrek",
+            "2027 yılının ortak element döngüsü ve çeyrek çeyrek kırılma eşikleri.",
+        ),
+    },
+    "en": {
+        "haftalik": (
+            "Weekly Reading | One Question, 3 Traditions (Astrology · Saju · Shaman)",
+            "New weekly timing reading every Sunday combining Western Astrology, Korean Saju, and the 12-Animal Cycle.",
+        ),
+        "aylik": (
+            "Monthly Reading | Monthly Climate & Three 10-Day Windows",
+            "End-of-month deep dive covering the upcoming month's elemental shift across love, career, and boundaries.",
+        ),
+        "yillik": (
+            "2027 Annual Reading | Career, Love & Quarter-by-Quarter Roadmap",
+            "Full 2027 timing reading across career direction, relationships, and Q1-Q4 thresholds.",
+        ),
+    },
+    "ko": {
+        "haftalik": (
+            "주간 풀이 | 질문 하나, 3가지 전통 (사주·점성술·샤먼)",
+            "매주 일요일 공개되는 사주 오행·서양 점성술·샤먼 12간지 주간 타이밍 풀이입니다.",
+        ),
+        "aylik": (
+            "월간 풀이 | 한 달의 흐름과 10일 주기 3구간",
+            "매월 말 다음 달의 오행 흐름과 연애·커리어·관계 경계를 짚어주는 월간 풀이입니다.",
+        ),
+        "yillik": (
+            "2027년 신년운세 총정리 | 커리어·연애·분기별 흐름",
+            "2027년 한 해의 공통 오행 흐름과 분기별(Q1~Q4) 커리어·관계 전환점을 다룹니다.",
+        ),
+    },
+}
+
+
+
+def token_env_adi(dil: str = "tr") -> str:
+    d = str(dil or "tr").strip().lower()
+    if d not in DILLER_YT:
+        raise ValueError(f"desteklenmeyen kanal dili: {d}")
+    return f"YOUTUBE_TOKEN_{d.upper()}"
+
+
 class YouTube:
-    def __init__(self, client_json: str | None = None, token_json: str | None = None):
+    def __init__(self, client_json: str | None = None, token_json: str | None = None, dil: str = "tr"):
+        self.dil = str(dil or "tr").strip().lower()
+        env_ad = token_env_adi(self.dil)
         c = json.loads(client_json or os.environ.get("YOUTUBE_CLIENT_SECRET_JSON") or "{}")
         self.c = c.get("installed") or c.get("web") or c
-        self.rt = (json.loads(token_json or os.environ.get("YOUTUBE_TOKEN_TR") or "{}") or {}).get("refresh_token")
+        self.rt = (json.loads(token_json or os.environ.get(env_ad) or "{}") or {}).get("refresh_token")
         self._at = None
         if not (self.c.get("client_id") and self.rt):
-            raise RuntimeError("YouTube kimliği eksik (YOUTUBE_CLIENT_SECRET_JSON / YOUTUBE_TOKEN_TR)")
+            raise RuntimeError(f"YouTube kimliği eksik (YOUTUBE_CLIENT_SECRET_JSON / {env_ad})")
 
     def _token(self) -> str:
         if self._at:
@@ -124,3 +182,56 @@ class YouTube:
         except Exception as e:  # noqa: BLE001 — fail-soft: yetki/hesap hatası yüklemeyi kırmaz
             log(f"Uyarı: kapak görseli yüklenemedi ({type(e).__name__}: {str(e)[:120]})")
             return False
+
+    def kanal_ozeti(self) -> dict:
+        r = http("GET", f"{API}/channels", params={"part": "snippet,statistics", "mine": "true"}, headers=self._h())
+        items = r.get("items") or []
+        if not items:
+            raise RuntimeError(f"YouTube kanali bulunamadi ({self.dil})")
+        it = items[0]
+        sn = it.get("snippet") or {}
+        st = it.get("statistics") or {}
+        return {
+            "dil": self.dil,
+            "channel_id": it.get("id", ""),
+            "title": sn.get("title", ""),
+            "custom_url": sn.get("customUrl", ""),
+            "subscribers": st.get("subscriberCount", "0"),
+            "videos": st.get("videoCount", "0"),
+        }
+
+    def playlist_listele(self) -> list[dict]:
+        r = http("GET", f"{API}/playlists", params={"part": "snippet,status", "mine": "true", "maxResults": 50}, headers=self._h())
+        out = []
+        for it in r.get("items") or []:
+            sn = it.get("snippet") or {}
+            st = it.get("status") or {}
+            out.append({
+                "id": it.get("id", ""),
+                "title": sn.get("title", ""),
+                "privacy": st.get("privacyStatus", ""),
+            })
+        return out
+
+    def playlist_bul_veya_olustur(self, baslik: str, aciklama: str = "", privacy: str = "public") -> str:
+        hedef = baslik.strip()
+        for pl in self.playlist_listele():
+            if pl["title"].strip().lower() == hedef.lower() and _PL.match(pl["id"]):
+                return pl["id"]
+        r = http("POST", f"{API}/playlists", params={"part": "snippet,status"}, headers=self._h(), json_body={
+            "snippet": {"title": hedef[:150], "description": aciklama[:4900], "defaultLanguage": self.dil},
+            "status": {"privacyStatus": privacy},
+        })
+        pid = r["id"]
+        log(f"YouTube [{self.dil}]: oynatma listesi olusturuldu -> {hedef} ({pid})")
+        return pid
+
+    def kanal_duzenle(self, kategori: str = "haftalik") -> str | None:
+        kat = str(kategori or "haftalik").strip().lower()
+        sablon = KANAL_LISTELERI.get(self.dil) or {}
+        hedef_id = None
+        for anahtar, (baslik, aciklama) in sablon.items():
+            pid = self.playlist_bul_veya_olustur(baslik, aciklama, privacy="public")
+            if anahtar == kat:
+                hedef_id = pid
+        return hedef_id

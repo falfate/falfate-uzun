@@ -81,12 +81,12 @@ class PlanTest(unittest.TestCase):
         self.assertNotIn("kanca_ses", a["ses"])
         self.assertNotIn("edge_kanca", a["ses"])
         self.assertEqual(tts.dil_ses_cfg(a["ses"], "tr")["anlatici"], "male-01")
-        self.assertEqual(tts.dil_ses_cfg(a["ses"], "tr")["yavas"], 0.98)
-        self.assertEqual(tts.dil_ses_cfg(a["ses"], "tr")["edge_hiz"], "-2%")
+        self.assertEqual(tts.dil_ses_cfg(a["ses"], "tr")["yavas"], 0.90)
+        self.assertEqual(tts.dil_ses_cfg(a["ses"], "tr")["edge_hiz"], "-12%")
         self.assertEqual(tts.dil_ses_cfg(a["ses"], "en")["edge_anlatici"], "en-US-AndrewNeural")
-        self.assertEqual(tts.dil_ses_cfg(a["ses"], "en")["edge_hiz"], "0%")
+        self.assertEqual(tts.dil_ses_cfg(a["ses"], "en")["edge_hiz"], "-6%")
         self.assertEqual(tts.dil_ses_cfg(a["ses"], "ko")["edge_anlatici"], "ko-KR-InJoonNeural")
-        self.assertEqual(tts.dil_ses_cfg(a["ses"], "ko")["edge_hiz"], "-2%")
+        self.assertEqual(tts.dil_ses_cfg(a["ses"], "ko")["edge_hiz"], "-8%")
 
 
 if __name__ == "__main__":

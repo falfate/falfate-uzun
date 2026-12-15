@@ -5,3 +5,5 @@ __pycache__/
 _ses_onbellek/
 *.tmp.wav
 spec.json
+
+pilot_spec/

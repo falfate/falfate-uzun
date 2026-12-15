@@ -79,6 +79,8 @@ jobs:
         env:
           YOUTUBE_CLIENT_SECRET_JSON: ${{ secrets.YOUTUBE_CLIENT_SECRET_JSON }}
           YOUTUBE_TOKEN_TR: ${{ secrets.YOUTUBE_TOKEN_TR }}
+          YOUTUBE_TOKEN_EN: ${{ secrets.YOUTUBE_TOKEN_EN }}
+          YOUTUBE_TOKEN_KO: ${{ secrets.YOUTUBE_TOKEN_KO }}
         run: python -m uzun yukle --spec "$RUNNER_TEMP/uzun/spec.json" --cikti "$RUNNER_TEMP/uzun/cikti"
 
       - name: Telegram önizlemesi (onay düğmeleri)

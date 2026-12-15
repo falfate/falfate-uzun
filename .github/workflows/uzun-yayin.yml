@@ -14,6 +14,12 @@ on:
         description: "YouTube video kimliği (11 karakter)"
         required: true
         type: string
+      dil:
+        description: "Kanal dili (tr | en | ko)"
+        required: false
+        type: choice
+        default: tr
+        options: [tr, en, ko]
       publish_at:
         description: "RFC3339 yayın zamanı (boş/geçmiş = hemen)"
         required: false
@@ -55,11 +61,14 @@ jobs:
         env:
           EYLEM: ${{ inputs.eylem }}
           VIDEO_ID: ${{ inputs.video_id }}
+          DIL: ${{ inputs.dil }}
           PUBLISH_AT: ${{ inputs.publish_at }}
           PLAYLISTLER: ${{ inputs.playlistler }}
           YOUTUBE_CLIENT_SECRET_JSON: ${{ secrets.YOUTUBE_CLIENT_SECRET_JSON }}
           YOUTUBE_TOKEN_TR: ${{ secrets.YOUTUBE_TOKEN_TR }}
-        run: python -m uzun yayin --eylem "$EYLEM" --video-id "$VIDEO_ID" --publish-at "$PUBLISH_AT" --playlistler "$PLAYLISTLER"
+          YOUTUBE_TOKEN_EN: ${{ secrets.YOUTUBE_TOKEN_EN }}
+          YOUTUBE_TOKEN_KO: ${{ secrets.YOUTUBE_TOKEN_KO }}
+        run: python -m uzun yayin --eylem "$EYLEM" --video-id "$VIDEO_ID" --dil "${DIL:-tr}" --publish-at "$PUBLISH_AT" --playlistler "$PLAYLISTLER"
 
       - name: Telegram haberi
         if: always()

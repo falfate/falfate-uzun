@@ -1,25 +1,68 @@
 {
   "_aciklama": "Gizli değer YOK. Render ve kalite ayarları.",
-  "tam": {"genislik": 1920, "yukseklik": 1080, "fps": 30, "crf": 20, "preset": "medium", "ara_preset": "veryfast"},
-  "kuru": {"genislik": 640, "yukseklik": 360, "fps": 24, "crf": 28, "preset": "ultrafast", "ara_preset": "ultrafast"},
-  "onizleme": {"yukseklik": 480, "video_kbps": 900, "en_fazla_mb": 45},
-  "sure_bandi_sn": [240, 450],
-  "sure_tavan_sn": 540,
+  "tam": {
+    "genislik": 1920,
+    "yukseklik": 1080,
+    "fps": 30,
+    "crf": 20,
+    "preset": "medium",
+    "ara_preset": "veryfast"
+  },
+  "kuru": {
+    "genislik": 640,
+    "yukseklik": 360,
+    "fps": 24,
+    "crf": 28,
+    "preset": "ultrafast",
+    "ara_preset": "ultrafast"
+  },
+  "onizleme": {
+    "yukseklik": 480,
+    "video_kbps": 900,
+    "en_fazla_mb": 45
+  },
+  "sure_bandi_sn": [
+    420,
+    2280
+  ],
+  "sure_tavan_sn": 2400,
   "loudness_lufs": -14,
   "muzik_seviye": 0.55,
   "klip_en_fazla_yavas": 1.5,
-  "bosluk": {"basla": 0.35, "cumle": 0.45, "bolum": 1.6, "son": 2.2},
+  "bosluk": {
+    "basla": 0.35,
+    "cumle": 0.45,
+    "bolum": 1.6,
+    "son": 2.2
+  },
   "ses": {
     "motor": "yazgi",
     "anlatici": "male-01",
-    "yavas": 0.98,
+    "yavas": 0.9,
     "edge_anlatici": "tr-TR-AhmetNeural",
-    "edge_hiz": "-2%",
+    "edge_hiz": "-12%",
     "diller": {
-      "tr": {"motor": "yazgi", "anlatici": "male-01", "yavas": 0.98, "edge_anlatici": "tr-TR-AhmetNeural", "edge_hiz": "-2%"},
-      "en": {"motor": "edge", "edge_anlatici": "en-US-AndrewNeural", "edge_hiz": "0%"},
-      "ko": {"motor": "edge", "edge_anlatici": "ko-KR-InJoonNeural", "edge_hiz": "-2%"}
+      "tr": {
+        "motor": "yazgi",
+        "anlatici": "male-01",
+        "yavas": 0.9,
+        "edge_anlatici": "tr-TR-AhmetNeural",
+        "edge_hiz": "-12%"
+      },
+      "en": {
+        "motor": "edge",
+        "edge_anlatici": "en-US-AndrewNeural",
+        "edge_hiz": "-6%"
+      },
+      "ko": {
+        "motor": "edge",
+        "edge_anlatici": "ko-KR-InJoonNeural",
+        "edge_hiz": "-8%"
+      }
     }
   },
-  "uzun_bg": {"klasor": "klipler/uzun_bg", "capraz_sn": 0.6}
+  "uzun_bg": {
+    "klasor": "klipler/uzun_bg",
+    "capraz_sn": 0.6
+  }
 }
