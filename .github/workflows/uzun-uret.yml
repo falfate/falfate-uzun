@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: uzun-uret
+  group: uzun-uret-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
