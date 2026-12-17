@@ -130,19 +130,25 @@ async def _edge_async(metin: str, ses: str, hiz: str, yol: Path, perde: str = "+
 def _edge(metin: str, ses: str, hiz: str, yol: Path, perde: str = "+0Hz") -> None:
     import time
     hata = None
-    beklemeler = (0.0, 2.0, 5.0, 10.0, 20.0)
-    for deneme, bekle in enumerate(beklemeler, 1):
+    denemeler = (
+        (0.0, hiz, perde),
+        (2.0, hiz, "+0Hz"),
+        (5.0, "-5%", "+0Hz"),
+        (10.0, "+0%", "+0Hz"),
+        (20.0, "+0%", "+0Hz"),
+    )
+    for idx, (bekle, d_hiz, d_perde) in enumerate(denemeler, 1):
         if bekle:
             time.sleep(bekle)
         try:
-            asyncio.run(_edge_async(metin, ses, hiz, yol, perde))
+            asyncio.run(_edge_async(metin, ses, d_hiz, yol, d_perde))
             if yol.exists() and yol.stat().st_size > 100:
                 return
             raise RuntimeError("boş ses dosyası")
         except Exception as e:  # noqa: BLE001 — ağ hatası: tekrar dene
             hata = e
             detay = " ".join(str(e).split())[:120]
-            log(f"edge-tts deneme {deneme}/{len(beklemeler)} başarısız ({type(e).__name__}): {detay}")
+            log(f"edge-tts deneme {idx}/{len(denemeler)} başarısız ({type(e).__name__}): {detay}")
     son_detay = " ".join(str(hata).split())[:120] if hata else ""
     raise RuntimeError(f"edge-tts başarısız: {type(hata).__name__} ({son_detay})")
 
