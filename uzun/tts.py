@@ -165,6 +165,44 @@ def _edge_birlesik(parca_metinler: list[str], ses: str, yol: Path) -> None:
         pass
 
 
+def _edge_bol(metin: str) -> list[str]:
+    parcalar = [p.strip() for p in re.split(r"(?<=[,;:.!?。！？，])\s+", metin.strip()) if p.strip()]
+    if len(parcalar) >= 2:
+        orta = len(parcalar) // 2
+        sol = " ".join(parcalar[:orta]).strip()
+        sag = " ".join(parcalar[orta:]).strip()
+        if sol and sag:
+            return [sol, sag]
+    kelimeler = metin.strip().split()
+    if len(kelimeler) >= 4:
+        yari = len(kelimeler) // 2
+        return [" ".join(kelimeler[:yari]), " ".join(kelimeler[yari:])]
+    return []
+
+
+def _edge_birlesik(parca_metinler: list[str], ses: str, yol: Path) -> None:
+    import tempfile
+    import time
+    gecici_mp3: list[Path] = []
+    try:
+        with tempfile.TemporaryDirectory(prefix="edge_split_") as td:
+            td_path = Path(td)
+            for i, pm in enumerate(parca_metinler):
+                if i > 0:
+                    time.sleep(2.0)
+                p_mp3 = td_path / f"part_{i}.mp3"
+                asyncio.run(_edge_async(pm, ses, "+0%", p_mp3, "+0Hz"))
+                if not p_mp3.exists() or p_mp3.stat().st_size <= 100:
+                    raise RuntimeError("bolunmus parca bos")
+                gecici_mp3.append(p_mp3)
+            liste = td_path / "liste.txt"
+            liste.write_text("".join(f"file '{p.as_posix()}'\n" for p in gecici_mp3), encoding="utf-8")
+            calistir(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(liste),
+                      "-c:a", "libmp3lame", "-q:a", "3", str(yol)], timeout=300)
+    finally:
+        pass
+
+
 def _edge(metin: str, ses: str, hiz: str, yol: Path, perde: str = "+0Hz") -> None:
     import time
     hata = None
