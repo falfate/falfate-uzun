@@ -41,11 +41,11 @@ def dil_ses_cfg(ses_cfg: dict | None, dil: str = "tr") -> dict:
     return out
 
 
-_TR_BUYUK_KELIME_RE = re.compile(r"(?<![A-Za-z??????????])([A-Z????]{2,})(?![A-Za-z??????????])")
+_TR_BUYUK_KELIME_RE = re.compile(r"(?<![A-Za-zÇĞİÖŞÜçğıöşü])([A-ZÇĞİÖŞÜ]{2,})(?![A-Za-zÇĞİÖŞÜçğıöşü])")
 
 
 def _tr_kucuk(metin: str) -> str:
-    return metin.replace("I", "?").replace("", "i").lower()
+    return metin.replace("I", "ı").replace("İ", "i").lower()
 
 
 def tts_metni(metin: str, dil: str = "tr") -> str:
@@ -128,14 +128,23 @@ async def _edge_async(metin: str, ses: str, hiz: str, yol: Path, perde: str = "+
 
 
 def _edge(metin: str, ses: str, hiz: str, yol: Path, perde: str = "+0Hz") -> None:
+    import time
     hata = None
-    for _ in range(3):
+    beklemeler = (0.0, 2.0, 5.0, 10.0, 20.0)
+    for deneme, bekle in enumerate(beklemeler, 1):
+        if bekle:
+            time.sleep(bekle)
         try:
             asyncio.run(_edge_async(metin, ses, hiz, yol, perde))
-            return
+            if yol.exists() and yol.stat().st_size > 100:
+                return
+            raise RuntimeError("boş ses dosyası")
         except Exception as e:  # noqa: BLE001 — ağ hatası: tekrar dene
             hata = e
-    raise RuntimeError(f"edge-tts başarısız: {type(hata).__name__}")
+            detay = " ".join(str(e).split())[:120]
+            log(f"edge-tts deneme {deneme}/{len(beklemeler)} başarısız ({type(e).__name__}): {detay}")
+    son_detay = " ".join(str(hata).split())[:120] if hata else ""
+    raise RuntimeError(f"edge-tts başarısız: {type(hata).__name__} ({son_detay})")
 
 
 def _sessiz(metin: str, yol: Path) -> None:
