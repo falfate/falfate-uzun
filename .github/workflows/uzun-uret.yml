@@ -15,9 +15,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: uzun-uret-${{ github.run_id }}
+  group: uzun-uret-seri
   cancel-in-progress: false
-
 jobs:
   uret:
     runs-on: ubuntu-24.04
