@@ -32,7 +32,7 @@ def _parca_video(klip: Path, p: dict, w: int, h: int, fps: int, preset: str, crf
          f"[b]scale=-2:{h}:flags=lanczos[o];"
          f"[z][o]overlay=(W-w)/2:0,format=yuv420p,setsar=1[v]")
     calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", str(klip), "-filter_complex", f, "-map", "[v]", "-an",
-              "-t", f"{p['sure']:.3f}", "-r", str(fps), "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
+              "-t", f"{p['sure']:.3f}", "-r", str(fps), "-c:v", "libx264", "-threads", "2", "-preset", preset, "-crf", str(crf),
               "-g", str(fps * 2), str(yol)], timeout=600)
 
 
@@ -43,7 +43,7 @@ def _parca_zemin(klip: Path, sure_sn: float, w: int, h: int, fps: int, preset: s
          f"crop={w}:{h},fps={fps},format=yuv420p,setsar=1,setpts=PTS-STARTPTS[v]")
     calistir(["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", str(klip),
               "-filter_complex", f, "-map", "[v]", "-an", "-t", f"{sure_sn:.3f}",
-              "-r", str(fps), "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
+              "-r", str(fps), "-c:v", "libx264", "-threads", "2", "-preset", preset, "-crf", str(crf),
               "-g", str(fps * 2), str(yol)], timeout=600)
 
 
@@ -73,7 +73,7 @@ def _zemin_xfade(parcalar: list[Path], plan_z: list[dict], yol: Path, fps: int, 
             f.append(f"{son}[{i}:v]concat=n=2:v=1:a=0{etiket}")
         son = etiket
     calistir(cmd + ["-filter_complex", ";".join(f), "-map", "[v]", "-an",
-                     "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
+                     "-c:v", "libx264", "-threads", "2", "-preset", preset, "-crf", str(crf),
                      "-r", str(fps), str(yol)], timeout=1800)
 
 
@@ -327,7 +327,7 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
 
     # 2) Görüntü: yatay zemin havuzu varsa o; yoksa dikey panel + bulanık zemin yedeği
     t = time.time()
-    paralel = is_parcacigi or max(1, min(4, (os.cpu_count() or 2)))
+    paralel = is_parcacigi or 1
     ara_crf = 18 if not kuru else 26
     havuz = zemin_mod.zemin_havuzu(spec, a)
     gun = zemin_mod.zemin_gun(spec)
@@ -407,7 +407,7 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
     for dg_yol, _, _ in diyagram_girdiler:
         cmd_son += ["-i", str(dg_yol.resolve())]
     cmd_son += ["-filter_complex", f, "-map", "[v]", "-map", "[a]", "-t", f"{toplam:.3f}",
-                "-c:v", "libx264", "-preset", prof["preset"], "-crf", str(prof["crf"]), "-r", str(fps),
+                "-c:v", "libx264", "-threads", "2", "-preset", prof["preset"], "-crf", str(prof["crf"]), "-r", str(fps),
                 "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(son.resolve())]
     calistir(cmd_son, cwd=is_k, timeout=3000)
     sn_son = time.time() - t
@@ -420,7 +420,7 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
         o = a.get("onizleme", {})
         oniz = cikti / "onizleme.mp4"
         calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", str(son), "-vf", f"scale=-2:{o.get('yukseklik', 480)}",
-                  "-c:v", "libx264", "-preset", "veryfast", "-b:v", f"{o.get('video_kbps', 900)}k",
+                  "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-b:v", f"{o.get('video_kbps', 900)}k",
                   "-maxrate", f"{int(o.get('video_kbps', 900) * 1.3)}k", "-bufsize", "2M",
                   "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(oniz)], timeout=1200)
 
