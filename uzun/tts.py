@@ -21,6 +21,15 @@ DIL_SESLERI: dict[str, dict] = {
 }
 KIRP = ("silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03,"
         "areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.12,areverse")
+SES_FX_DUMAN = (
+    "aresample=44100,highpass=f=50,asetrate=44100*0.955,aresample=44100,"
+    "atempo=1.0471,tremolo=f=24:d=0.07,equalizer=f=120:t=q:w=1.0:g=5.0,"
+    "equalizer=f=210:t=q:w=1.2:g=2.2,equalizer=f=480:t=q:w=1.3:g=-2.0,"
+    "equalizer=f=3600:t=q:w=1.5:g=1.5,lowpass=f=4800,"
+    "asoftclip=type=tanh:threshold=0.62:output=1.08,"
+    "acompressor=threshold=0.09:ratio=3.2:attack=14:release=210:makeup=1.35,"
+    "aecho=0.86:0.80:22|44:0.11|0.05"
+)
 TOHUMLAR = (7, 11, 23)
 _MODELLER: dict = {}
 

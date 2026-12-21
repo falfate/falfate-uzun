@@ -362,7 +362,9 @@ def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, i
     fonts = is_k / "fonts"
     shutil.copytree(VARLIK / "fonts", fonts)
     ass_yaz(is_k / "alt.ass", spec, zam, araliklar, toplam, w, h)
-    muz = VARLIK / "music" / "ambient_drone.mp3"
+    muz_adi = str(spec.get("muzik") or a.get("muzik") or "ambient_drone.mp3").strip()
+    muz = VARLIK / "music" / muz_adi
+    if not muz.exists(): muz = VARLIK / "music" / "ambient_drone.mp3"
     seviye = float(a.get("muzik_seviye", 0.55))
     lufs = float(a.get("loudness_lufs", -14))
     wm_w = max(40, round(w * 0.11))
