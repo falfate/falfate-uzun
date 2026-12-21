@@ -53,7 +53,7 @@ def _zemin_xfade(parcalar: list[Path], plan_z: list[dict], yol: Path, fps: int, 
         calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", str(parcalar[0]), "-c", "copy", str(yol)], timeout=300)
         return
     # Çapraz yoksa hızlı concat
-    if all(p["capraz"] <= 0 for p in plan_z[:-1]):
+    if True:  # OOM/143 korumasi: coklu xfade yerine sifir-RAM concat
         liste = yol.parent / "zemin_liste.txt"
         liste.write_text("".join(f"file '{x.resolve()}'\n" for x in parcalar), encoding="utf-8")
         calistir(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(liste),
