@@ -259,6 +259,17 @@ def _sessiz(metin: str, yol: Path) -> None:
               "-af", "volume=0.02", "-ar", "48000", "-ac", "1", str(yol)])
 
 
+def _ses_fx_sec(ses_cfg: dict | None = None) -> str:
+    import os
+    val = ""
+    if isinstance(ses_cfg, dict):
+        val = str(ses_cfg.get("fx") or "").strip().lower()
+    if not val:
+        val = str(os.environ.get("UZUN_SES_FX") or "duman").strip().lower()
+    if val in ("0", "none", "yok", "kapali", "off"):
+        return ""
+    return val
+
 def seslendir(
     metin: str,
     *,
