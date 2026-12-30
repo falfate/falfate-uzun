@@ -255,7 +255,7 @@ def _kapak_uret(spec: dict, video_yolu: Path, is_k: Path, cikti_yol: Path) -> Pa
     if not metin:
         metin = " ".join(str(spec.get("baslik") or "FALFATE").split()[:3])
     if dil == "tr":
-        metin = metin.replace("i", "?").replace("?", "I").upper()
+        metin = metin.replace("i", "\u0130").replace("\u0131", "I").upper()
     elif dil == "en":
         metin = metin.upper()
 
