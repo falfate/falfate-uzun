@@ -212,7 +212,7 @@ def _diyagram_png(diyagram: dict, w: int, h: int, yol: Path) -> Path:
 
 
 def _kapak_uret(spec: dict, video_yolu: Path, is_k: Path, cikti_yol: Path) -> Path:
-    """1280×720 koyu karbon + atmosferik kare + ince altın çerçeve + büyük yüksek kontrastlı kapak_metni."""
+    """1280x720 y?ksek kontrastl? mobil uyumlu kapak (TR/EN/KO tam font deste?i)."""
     from PIL import Image, ImageDraw, ImageEnhance
     W, H = 1280, 720
     kare = is_k / "kapak_kare.png"
@@ -224,7 +224,7 @@ def _kapak_uret(spec: dict, video_yolu: Path, is_k: Path, cikti_yol: Path) -> Pa
     except Exception:  # noqa: BLE001
         pass
 
-    tuval = Image.new("RGB", (W, H), (11, 12, 16))
+    tuval = Image.new("RGB", (W, H), (14, 15, 22))
     if kare.exists():
         with Image.open(kare) as im:
             im = im.convert("RGB")
@@ -233,57 +233,75 @@ def _kapak_uret(spec: dict, video_yolu: Path, is_k: Path, cikti_yol: Path) -> Pa
             lx = (im.width - W) // 2
             ty = (im.height - H) // 2
             im = im.crop((lx, ty, lx + W, ty + H))
-            im = ImageEnhance.Brightness(im).enhance(0.62)
-            im = ImageEnhance.Contrast(im).enhance(1.22)
+            im = ImageEnhance.Brightness(im).enhance(0.84)
+            im = ImageEnhance.Contrast(im).enhance(1.26)
+            im = ImageEnhance.Color(im).enhance(1.18)
             tuval.paste(im, (0, 0))
 
-    # Soldan sağa koyu gradyan (metin kontrastı için)
+    # Solda metni ?ne ??karan, sa?da g?rseli canl? b?rakan gradyan
     grad = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gdraw = ImageDraw.Draw(grad)
     for x in range(W):
         ratio = x / W
-        alpha = int(215 * (1.0 - ratio * 0.65))
-        gdraw.line((x, 0, x, H), fill=(11, 12, 16, alpha))
+        alpha = int(205 * max(0.0, 1.0 - ratio * 1.15))
+        gdraw.line((x, 0, x, H), fill=(10, 11, 16, alpha))
     tuval = Image.alpha_composite(tuval.convert("RGBA"), grad).convert("RGB")
 
     draw = ImageDraw.Draw(tuval)
-    # İnce altın çerçeve
-    draw.rectangle((28, 28, W - 29, H - 29), outline=(217, 164, 65), width=3)
+    draw.rectangle((24, 24, W - 25, H - 25), outline=(232, 184, 78), width=4)
 
+    dil = str(spec.get("dil") or "tr").lower()
     metin = str(spec.get("kapak_metni") or "").strip()
     if not metin:
         metin = " ".join(str(spec.get("baslik") or "FALFATE").split()[:3])
-    metin = metin.replace("i", "İ").replace("ı", "I").upper()
+    if dil == "tr":
+        metin = metin.replace("i", "?").replace("?", "I").upper()
+    elif dil == "en":
+        metin = metin.upper()
 
-    font_ad = "Cinzel-SemiBold.ttf" if all(ord(c) < 0x0370 for c in metin) else "NotoSans-Bold.ttf"
-    max_tw = W - 180
-    boyut = 112
+    hangul_var = dil == "ko" or any(0xAC00 <= ord(c) <= 0xD7A3 or 0x3130 <= ord(c) <= 0x318F for c in metin)
+    if hangul_var and (VARLIK / "fonts" / "NotoSansKR-Bold.ttf").exists():
+        font_ad = "NotoSansKR-Bold.ttf"
+    elif all(ord(c) < 0x0370 for c in metin):
+        font_ad = "Cinzel-SemiBold.ttf"
+    else:
+        font_ad = "NotoSans-Bold.ttf"
+
+    max_tw = W - 170
+    boyut = 128 if not hangul_var else 112
     font = _font_yukle(font_ad, boyut)
     satirlar = _metin_sar(draw, metin, font, max_tw)
-    while (len(satirlar) > 2 or any(draw.textlength(s, font=font) > max_tw for s in satirlar)) and boyut > 56:
+    while (len(satirlar) > 2 or any(draw.textlength(s, font=font) > max_tw for s in satirlar)) and boyut > 64:
         boyut -= 8
         font = _font_yukle(font_ad, boyut)
         satirlar = _metin_sar(draw, metin, font, max_tw)
 
-    satir_h = round(boyut * 1.22)
+    satir_h = round(boyut * 1.20)
     toplam_h = len(satirlar) * satir_h
-    y = (H - toplam_h) // 2 - 12
-    x_sol = 90
-    # ?st ni? rozeti
-    rozet_font = _font_yukle("NotoSans-Bold.ttf", 26)
-    draw.text((x_sol, y - 54), "FALFATE ? SAJU & 5 ELEMENT", font=rozet_font, fill=(232, 198, 119))
+    y = (H - toplam_h) // 2 + 6
+    x_sol = 84
+
+    rozetler = {
+        "tr": "FALFATE | SAJU & 5 ELEMENT",
+        "en": "FALFATE | SAJU & FIVE ELEMENTS",
+        "ko": "FALFATE | ?? & ??",
+    }
+    rozet_font_ad = "NotoSansKR-Bold.ttf" if (dil == "ko" and (VARLIK / "fonts" / "NotoSansKR-Bold.ttf").exists()) else "NotoSans-Bold.ttf"
+    rozet_font = _font_yukle(rozet_font_ad, 28)
+    rozet_metin = rozetler.get(dil, rozetler["tr"])
+    rw = int(draw.textlength(rozet_metin, font=rozet_font))
+    draw.rounded_rectangle((x_sol - 14, y - 70, x_sol + rw + 16, y - 26), radius=8, fill=(232, 184, 78))
+    draw.text((x_sol, y - 64), rozet_metin, font=rozet_font, fill=(14, 15, 22))
 
     for idx_s, s_line in enumerate(satirlar):
-        renk = (232, 198, 119) if (len(satirlar) > 1 and idx_s == len(satirlar) - 1) else (250, 246, 238)
-        draw.text((x_sol + 5, y + 5), s_line, font=font, fill=(5, 5, 8))
-        draw.text((x_sol, y), s_line, font=font, fill=renk, stroke_width=3, stroke_fill=(10, 10, 14))
+        renk = (248, 206, 102) if (len(satirlar) > 1 and idx_s == len(satirlar) - 1) else (255, 252, 245)
+        draw.text((x_sol + 6, y + 6), s_line, font=font, fill=(0, 0, 0))
+        draw.text((x_sol, y), s_line, font=font, fill=renk, stroke_width=4, stroke_fill=(8, 9, 14))
         y += satir_h
 
-    # Altın vurgu çizgisi
-    draw.rectangle((x_sol, y + 14, x_sol + 160, y + 19), fill=(232, 198, 119))
-    tuval.save(str(cikti_yol), "JPEG", quality=92, optimize=True)
+    draw.rectangle((x_sol, y + 18, x_sol + 200, y + 25), fill=(248, 206, 102))
+    tuval.save(str(cikti_yol), "JPEG", quality=93, optimize=True)
     return cikti_yol
-
 
 def render(spec: dict, cikti: Path, kuru: bool = False, onizleme: bool = True, is_parcacigi: int | None = None) -> dict:
     t0 = time.time()
