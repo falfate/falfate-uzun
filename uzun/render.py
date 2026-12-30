@@ -114,7 +114,13 @@ def _font_yukle(ad: str, boyut: int):
     from PIL import ImageFont
     yol = VARLIK / "fonts" / ad
     if yol.exists():
-        return ImageFont.truetype(str(yol), max(10, int(boyut)))
+        f = ImageFont.truetype(str(yol), max(10, int(boyut)))
+        if "NotoSansKR" in ad:
+            try:
+                f.set_variation_by_axes([800])
+            except Exception:
+                pass
+        return f
     return ImageFont.load_default()
 
 
@@ -284,7 +290,7 @@ def _kapak_uret(spec: dict, video_yolu: Path, is_k: Path, cikti_yol: Path) -> Pa
     rozetler = {
         "tr": "FALFATE | SAJU & 5 ELEMENT",
         "en": "FALFATE | SAJU & FIVE ELEMENTS",
-        "ko": "FALFATE | ?? & ??",
+        "ko": "FALFATE | \uc0ac\uc8fc & \uc624\ud589",
     }
     rozet_font_ad = "NotoSansKR-Bold.ttf" if (dil == "ko" and (VARLIK / "fonts" / "NotoSansKR-Bold.ttf").exists()) else "NotoSans-Bold.ttf"
     rozet_font = _font_yukle(rozet_font_ad, 28)
